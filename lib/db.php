@@ -142,6 +142,24 @@ function db_install(PDO $pdo, bool $fresh): void
         visible INTEGER NOT NULL DEFAULT 1
     )');
 
+    // 游客评论：默认 status = 'pending'，后台审核通过后前台才显示。
+    // email 只给站长看，前台接口永远不下发（lib/repo.php 的 comment_payload 会剔掉）。
+    // parent_id 给将来的楼中楼预留，现在是 0，界面上不做嵌套。
+    $pdo->exec('CREATE TABLE IF NOT EXISTS comments (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        post_id    INTEGER NOT NULL DEFAULT 0,
+        parent_id  INTEGER NOT NULL DEFAULT 0,
+        name       TEXT NOT NULL DEFAULT \'\',
+        email      TEXT NOT NULL DEFAULT \'\',
+        content    TEXT NOT NULL DEFAULT \'\',
+        status     TEXT NOT NULL DEFAULT \'pending\',
+        ip         TEXT NOT NULL DEFAULT \'\',
+        ua         TEXT NOT NULL DEFAULT \'\',
+        created_at TEXT NOT NULL DEFAULT \'\'
+    )');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS idx_comments_post ON comments(post_id, status, id)');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS idx_comments_ip ON comments(ip, created_at)');
+
     // grp: social（左侧栏社交图标）| quick（名片卡里的两个快捷入口）
     $pdo->exec('CREATE TABLE IF NOT EXISTS contacts (
         id     INTEGER PRIMARY KEY AUTOINCREMENT,

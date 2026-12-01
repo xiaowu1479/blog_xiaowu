@@ -59,6 +59,54 @@
         <div class="article-body" id="articleBody"></div>
 
         <nav class="article-nav" id="articleNav" aria-label="上一篇与下一篇"></nav>
+
+        <!-- 游客评论：默认关闭，由后台「站点信息 → 允许游客评论」打开后 JS 才挂载 -->
+        <section class="comments" id="comments" aria-labelledby="commentsTitle" hidden>
+          <div class="comments-head">
+            <h2 class="comments-title" id="commentsTitle">
+              <i class="fa-solid fa-comment-dots" aria-hidden="true"></i>评论
+            </h2>
+            <span class="comments-count" id="commentsCount"></span>
+          </div>
+
+          <div class="comments-list" id="commentsList" aria-live="polite"></div>
+
+          <form class="cf" id="commentForm" novalidate>
+            <h3 class="cf-title">
+              <i class="fa-solid fa-pen" aria-hidden="true"></i>说点什么
+            </h3>
+
+            <div class="cf-row">
+              <label class="cf-field">
+                <i class="fa-regular fa-user" aria-hidden="true"></i>
+                <input id="cfName" name="name" type="text" maxlength="24" placeholder="昵称（必填）"
+                  autocomplete="nickname" required>
+              </label>
+              <label class="cf-field">
+                <i class="fa-regular fa-envelope" aria-hidden="true"></i>
+                <input id="cfEmail" name="email" type="email" maxlength="120" placeholder="邮箱（选填，不会公开）"
+                  autocomplete="email">
+              </label>
+            </div>
+
+            <label class="cf-text">
+              <textarea id="cfContent" name="content" rows="4" maxlength="1000"
+                placeholder="友善发言，会显示在下方的评论区里…" required></textarea>
+              <span class="cf-counter" id="cfCounter">0 / 1000</span>
+            </label>
+
+            <!-- 蜜罐：正常访客看不见，填了就当成机器人 -->
+            <input class="cf-hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+            <div class="cf-foot">
+              <span class="cf-hint" id="cfHint">
+                <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                提交后需站长审核才会显示
+              </span>
+              <button class="cf-submit" id="cfSubmit" type="submit">发表</button>
+            </div>
+          </form>
+        </section>
       </article>
 
     </div>

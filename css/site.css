@@ -76,8 +76,10 @@ body.nav-open {
   min-height: 100vh;
 }
 
+/* 正文容器：跟博客页统一到 1180px（博客页另有同名覆盖，值一样）。
+   760px 时卡片只有 696px，两侧空一大片，桌面端看着很瘦。 */
 .content {
-  max-width: 760px;
+  max-width: 1180px;
   margin: 0 auto;
   padding: 76px 15px 36px;
 }
@@ -783,10 +785,22 @@ body.sakura-on .hero-bar .tool-pop .sakura-toggle .sakura-on {
   color: var(--ui-muted);
 }
 
-/* ---------- 9. 作品集 ---------- */
+/* ---------- 10. 作品集 ---------- */
+/* 容器变宽后单列会让每条作品拉成一条长条，内容挤在左边、右边空荡荡，
+   所以桌面端排两列；用 auto-fit + minmax 而不是写死 repeat(2)，
+   这样作品只剩一条时不会孤零零占半格。auto-fit 在窄屏会自动退回一列。
+   下限写成 min(340px, 100%)：手机上卡片内宽只有 264～318px（视口 360～414），
+   写死 340px 会把卡片撑出横向滚动条，min() 让它跟着容器一起缩。 */
+#workList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 9px;
+  align-items: start;
+}
+
 .work-item {
   position: relative;
-  margin-bottom: 9px;
+  margin-bottom: 0;
   transition: transform .22s ease;
 }
 
@@ -968,9 +982,10 @@ a.post:hover,
 }
 
 /* ---------- 11. 相册 ---------- */
+/* 一行最少 200px，宽容器下排 5～6 张；480px 以下另有 repeat(2) 覆盖 */
 .gallery {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 8px;
 }
 
@@ -1027,9 +1042,11 @@ a.post:hover,
 }
 
 /* ---------- 12. 友链 ---------- */
+/* 一行最少 220px：容器 948px 时 4 条一排刚好对齐，不会剩一条孤零零占着左下角；
+   再宽也不会超过 4 列，卡片本来就不适合拉太长。 */
 .friends {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 9px;
 }
 

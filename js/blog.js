@@ -421,9 +421,180 @@
           ]));
         }
       }
+
+      // 评论区：只有后台开了「允许游客评论」才挂载
+      if (post.commentsOn !== false) initComments(id, post.comments);
     }).catch((e) => {
       fail(e.status === 404 ? '这篇文章可能被删掉了，或者还没发布。' : '加载失败：' + e.message);
     });
+  }
+
+  /* ============================ 评论区 ============================ */
+  // 头像底色按昵称取，同一个人每次都是同一个颜色
+  const AVA_COLORS = ['#f0a0c0', '#a78bfa', '#749efc', '#63e6be', '#ffc19c', '#ea875e', '#8ecae6', '#c3a6ff'];
+
+  function avatarColor(name) {
+    let h = 0;
+    for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 9973;
+    return AVA_COLORS[h % AVA_COLORS.length];
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[c]);
+  }
+
+  /** 评论正文：保留换行，其余全部转义后再显示 */
+  function commentBody(text) {
+    return escapeHtml(text).replace(/\r\n?/g, '\n').replace(/\n/g, '<br>');
+  }
+
+  function commentNode(c) {
+    const name = c.name || '匿名';
+    return el('div', { class: 'cmt' }, [
+      el('div', { class: 'cmt-ava', style: 'background:' + avatarColor(name), text: c.initial || name.slice(0, 1) }),
+      el('div', { class: 'cmt-main' }, [
+        el('div', { class: 'cmt-head' }, [
+          el('span', { class: 'cmt-name', text: name }),
+          c.author ? el('span', { class: 'cmt-badge', text: '作者' }) : null,
+          el('span', { class: 'cmt-time', text: c.date || '' })
+        ]),
+        el('div', { class: 'cmt-text', html: commentBody(c.content || '') })
+      ])
+    ]);
+  }
+
+  function renderComments(items) {
+    const list = $('#commentsList');
+    const count = $('#commentsCount');
+    if (!list) return;
+    list.innerHTML = '';
+    if (count) count.textContent = items.length ? items.length + ' 条' : '';
+
+    if (!items.length) {
+      list.appendChild(el('p', { class: 'cmt-empty', text: '还没有评论，来做第一个吧。' }));
+      return;
+    }
+    items.forEach((c) => list.appendChild(commentNode(c)));
+  }
+
+  function initComments(postId, initial) {
+    const box = $('#comments');
+    if (!box) return;
+
+    box.hidden = false;
+    let items = Array.isArray(initial) ? initial : [];
+    renderComments(items);
+
+    const form = $('#commentForm');
+    const inputName = $('#cfName');
+    const inputEmail = $('#cfEmail');
+    const inputContent = $('#cfContent');
+    const counter = $('#cfCounter');
+    const hint = $('#cfHint');
+    const submit = $('#cfSubmit');
+    if (!form) return;
+
+    // CSRF 走双提交 Cookie：优先用 site.js 已经拿到的 token，没有就单独拉一次
+    let CSRF = '';
+    async function ensureToken() {
+      if (CSRF) return CSRF;
+      if (window.ZhsSite && window.ZhsSite.ready) {
+        try { await window.ZhsSite.ready; } catch (e) { /* 接口挂了也继续试 */ }
+      }
+      if (window.ZhsSite && typeof window.ZhsSite.csrf === 'function') {
+        CSRF = String(window.ZhsSite.csrf() || '');
+      }
+      if (!CSRF) {
+        try {
+          const res = await fetch(API, { cache: 'no-store', headers: { Accept: 'application/json' } });
+          const data = res.ok ? await res.json() : null;
+          CSRF = data && data.csrf ? String(data.csrf) : '';
+        } catch (e) { CSRF = ''; }
+      }
+      return CSRF;
+    }
+
+    function say(msg, kind) {
+      if (!hint) return;
+      hint.className = 'cf-hint' + (kind ? ' is-' + kind : '');
+      hint.textContent = msg;
+    }
+
+    function syncCounter() {
+      if (!counter || !inputContent) return;
+      const n = inputContent.value.length;
+      counter.textContent = n + ' / 1000';
+      counter.classList.toggle('is-over', n > 1000);
+    }
+    if (inputContent) {
+      inputContent.addEventListener('input', syncCounter);
+      syncCounter();
+    }
+
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      if (submit.disabled) return;
+
+      const name = (inputName.value || '').trim();
+      const email = (inputEmail.value || '').trim();
+      const content = (inputContent.value || '').trim();
+
+      if (!name) { say('请先填一下昵称', 'err'); inputName.focus(); return; }
+      if (content.length < 2) { say('评论太短了，再多写几个字吧', 'err'); inputContent.focus(); return; }
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        say('邮箱格式不太对，也可以留空', 'err'); inputEmail.focus(); return;
+      }
+
+      submit.disabled = true;
+      submit.textContent = '发送中…';
+      say('正在提交…', '');
+
+      const token = await ensureToken();
+      const body = new URLSearchParams();
+      body.set('_csrf', token);
+      body.set('post_id', String(postId));
+      body.set('name', name);
+      body.set('email', email);
+      body.set('content', content);
+      body.set('website', (form.querySelector('[name="website"]') || {}).value || '');
+
+      try {
+        const res = await fetch(API + '?comment=1', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', Accept: 'application/json' },
+          body: body.toString()
+        });
+        let data = null;
+        try { data = await res.json(); } catch (e) { /* 非 JSON */ }
+
+        if (!res.ok || !data || data.ok !== true) {
+          throw new Error((data && data.error) || ('HTTP ' + res.status));
+        }
+
+        // 只清正文，昵称和邮箱留着，方便连发第二条
+        const ta = form.querySelector('#cfContent');
+        if (ta) ta.value = '';
+        syncCounter();
+        say((data.message || '评论已提交') + '，谢谢 🙂', 'ok');
+        try { localStorage.setItem('zhs-cmt-name', name); } catch (e) { /* 隐私模式 */ }
+        try { localStorage.setItem('zhs-cmt-email', email); } catch (e) { /* 隐私模式 */ }
+      } catch (e) {
+        say(e.message || '提交失败，请稍后再试', 'err');
+      } finally {
+        submit.disabled = false;
+        submit.textContent = '发表';
+      }
+    });
+
+    // 记住上次填的昵称和邮箱，下次不用再输
+    try {
+      const n = localStorage.getItem('zhs-cmt-name');
+      const m = localStorage.getItem('zhs-cmt-email');
+      if (n && inputName && !inputName.value) inputName.value = n;
+      if (m && inputEmail && !inputEmail.value) inputEmail.value = m;
+    } catch (e) { /* 隐私模式 */ }
   }
 
   /* ============================ 启动 ============================ */

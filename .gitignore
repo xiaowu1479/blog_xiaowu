@@ -20,3 +20,10 @@ zhanshiye.zip
 .DS_Store
 Thumbs.db
 *.log
+
+# 改文件前手动留的备份（*.bak-261201_214719 这种格式）
+*.bak-*
+
+# 设计稿与截图对比目录，纯本地参考，不进仓库
+demo-blog/
+demo-hero/

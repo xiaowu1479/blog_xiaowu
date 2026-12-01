@@ -152,6 +152,71 @@ if (is_post() && get_str('friend_apply') !== '') {
     api_out(['ok' => true, 'message' => '申请已提交，站长审核通过后会显示在友链里']);
 }
 
+// 前台游客评论：POST api.php?comment=1
+// 一律落 pending，后台「评论审核」通过后才出现在文章页。邮箱只给站长看，不下发前台。
+if (is_post() && get_str('comment') !== '') {
+    if (!$_POST && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+        api_out(['ok' => false, 'error' => '内容太长了，请精简一下再试'], 413);
+    }
+    csrf_check();
+
+    // 蜜罐：正常访客看不到这个字段，填了的一律当成机器人，返回成功但不入库
+    if (post_str('website') !== '') {
+        api_out(['ok' => true, 'message' => '评论已提交，站长审核通过后会显示']);
+    }
+
+    $postId = post_int('post_id', 0);
+    if ($postId <= 0 || !post_by_id($postId)) {
+        api_out(['ok' => false, 'error' => '文章不存在或已删除'], 404);
+    }
+
+    $name = friend_text_clean(post_str('name', 60), 24);
+    $email = friend_text_clean(post_str('email', 160), 120);
+    // 正文只去控制字符、保留换行，不合并空白
+    $content = (string)preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]+/u', '', post_str('content', 2000));
+    $content = trim($content);
+    if (mb_strlen($content) > 1000) $content = mb_substr($content, 0, 1000);
+
+    if ($name === '') api_out(['ok' => false, 'error' => '请填写昵称'], 400);
+    if ($content === '') api_out(['ok' => false, 'error' => '评论内容不能为空'], 400);
+    if (mb_strlen($content) < 2) api_out(['ok' => false, 'error' => '评论太短了，再多写几个字吧'], 400);
+    if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        api_out(['ok' => false, 'error' => '邮箱格式不对，也可以留空'], 400);
+    }
+
+    // 同一 IP：5 分钟最多 3 条、24 小时最多 20 条
+    $ip = client_ip();
+    $ua = substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255);
+    if (comment_recent_count($ip, 300) >= 3) {
+        api_out(['ok' => false, 'error' => '评论太频繁了，请过几分钟再试'], 429);
+    }
+    if (comment_recent_count($ip, 86400) >= 20) {
+        api_out(['ok' => false, 'error' => '今天评论的次数有点多，请明天再试'], 429);
+    }
+
+    // 同一个 IP 在同一篇文章下发过的内容完全一样 —— 当重复提交，不重复入库
+    $dup = db()->prepare('SELECT 1 FROM comments WHERE post_id = ? AND ip = ? AND content = ? LIMIT 1');
+    $dup->execute([$postId, $ip, $content]);
+    if ($dup->fetchColumn()) {
+        api_out(['ok' => true, 'message' => '这条评论已经在审核队列里了，请耐心等待']);
+    }
+
+    try {
+        comment_create([
+            'post_id' => $postId,
+            'name' => $name,
+            'email' => $email,
+            'content' => $content,
+            'ip' => $ip,
+            'ua' => $ua,
+        ]);
+    } catch (Throwable $e) {
+        api_out(['ok' => false, 'error' => '保存失败，请稍后再试'], 500);
+    }
+
+    api_out(['ok' => true, 'message' => '评论已提交，站长审核通过后会显示']);
+}
+
 // 单篇文章：api.php?post=12 → 正文 + 上下篇
 $postId = get_int('post', 0);
 if ($postId > 0) {
@@ -163,8 +228,24 @@ if ($postId > 0) {
     }
     $post['neighbors'] = post_neighbors($postId);
     $post['siteName'] = setting_get('name', '小悟大人');
+    // 评论一并下发，省得文章页再发一次请求
+    $post['comments'] = comments_for_post($postId);
+    $post['commentsOn'] = setting_get('comments_on', '1') === '1';
     echo json_encode($post, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
+}
+
+// 单篇文章的评论：api.php?comments=12 → 只拿评论（提交后用不刷新页面地补一条）
+$commentsFor = get_int('comments', 0);
+if ($commentsFor > 0) {
+    if (!post_by_id($commentsFor)) {
+        api_out(['ok' => false, 'error' => 'not-found'], 404);
+    }
+    api_out([
+        'ok'    => true,
+        'items' => comments_for_post($commentsFor),
+        'count' => comments_approved_count($commentsFor),
+    ]);
 }
 
 // 文章列表：api.php?posts=1&q=关键词&page=2&per=8&cat=3

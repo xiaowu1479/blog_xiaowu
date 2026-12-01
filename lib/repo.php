@@ -17,6 +17,7 @@ function table_columns(): array
         'categories' => ['name', 'desc', 'sort', 'visible'],
         'photos' => ['src', 'caption', 'sort', 'visible'],
         'contacts' => ['grp', 'icon', 'color', 'img', 'title', 'href', 'sort', 'visible'],
+        'comments' => ['post_id', 'parent_id', 'name', 'email', 'content', 'status', 'ip', 'ua', 'created_at'],
     ];
 }
 
@@ -512,4 +513,106 @@ function site_payload(): array
         'lockInspect' => setting_get('lock_inspect') === '1',
         'welcomeToast' => setting_get('welcome_toast') === '1',
     ];
+}
+
+/* ---------------- 游客评论 ----------------
+   前台只读 approved；提交一律落 pending，后台审核通过后才有机会出现。
+   email 只在后台用，comment_payload() 里根本不输出，杜绝从接口泄露。 */
+
+/** 单条评论对外的样子（不含 email / ip / ua） */
+function comment_payload(array $row, string $authorName = ''): array
+{
+    $name = trim((string)$row['name']);
+    $isAuthor = $authorName !== '' && $name === $authorName;
+    return [
+        'id'       => (int)$row['id'],
+        'name'     => $name,
+        'initial'  => mb_substr($name, 0, 1),
+        'content'  => (string)$row['content'],
+        'date'     => (string)$row['created_at'],
+        'author'   => $isAuthor,
+    ];
+}
+
+/** 某篇文章下已通过的评论，按时间正序 */
+function comments_for_post(int $postId, int $limit = 200): array
+{
+    $st = db()->prepare(
+        "SELECT * FROM comments WHERE post_id = ? AND status = 'approved' ORDER BY id ASC LIMIT " . max(1, $limit)
+    );
+    $st->execute([$postId]);
+    $author = setting_get('name', '小悟大人');
+    $out = [];
+    foreach ($st->fetchAll() as $r) $out[] = comment_payload($r, $author);
+    return $out;
+}
+
+function comments_approved_count(int $postId): int
+{
+    $st = db()->prepare("SELECT COUNT(*) FROM comments WHERE post_id = ? AND status = 'approved'");
+    $st->execute([$postId]);
+    return (int)$st->fetchColumn();
+}
+
+/** 某个 IP 在最近 $seconds 秒里提交了几条（防刷用） */
+function comment_recent_count(string $ip, int $seconds): int
+{
+    $st = db()->prepare('SELECT COUNT(*) FROM comments WHERE ip = ? AND created_at >= ?');
+    $st->execute([$ip, date('Y-m-d H:i:s', time() - $seconds)]);
+    return (int)$st->fetchColumn();
+}
+
+function comment_create(array $data): int
+{
+    return row_save('comments', [
+        'post_id'    => (int)($data['post_id'] ?? 0),
+        'parent_id'  => (int)($data['parent_id'] ?? 0),
+        'name'       => (string)($data['name'] ?? ''),
+        'email'      => (string)($data['email'] ?? ''),
+        'content'    => (string)($data['content'] ?? ''),
+        'status'     => 'pending',
+        'ip'         => (string)($data['ip'] ?? ''),
+        'ua'         => (string)($data['ua'] ?? ''),
+        'created_at' => date('Y-m-d H:i:s'),
+    ]);
+}
+
+/** 各状态数量：pending / approved / spam / all */
+function comment_counts(): array
+{
+    $out = ['pending' => 0, 'approved' => 0, 'spam' => 0, 'all' => 0];
+    foreach (db()->query('SELECT status, COUNT(*) AS c FROM comments GROUP BY status') as $r) {
+        $s = (string)$r['status'];
+        if (isset($out[$s])) $out[$s] = (int)$r['c'];
+    }
+    $out['all'] = $out['pending'] + $out['approved'] + $out['spam'];
+    return $out;
+}
+
+function comment_pending_count(): int
+{
+    return (int)db()->query("SELECT COUNT(*) FROM comments WHERE status = 'pending'")->fetchColumn();
+}
+
+/** 后台列表；$status: pending / approved / spam / all，顺手带上文章标题 */
+function comments_list(string $status = 'pending'): array
+{
+    $sql = 'SELECT c.*, p.title AS post_title FROM comments c LEFT JOIN posts p ON p.id = c.post_id';
+    $params = [];
+    if ($status !== '' && $status !== 'all') {
+        $sql .= ' WHERE c.status = ?';
+        $params[] = $status;
+    }
+    $sql .= " ORDER BY CASE c.status WHEN 'pending' THEN 0 WHEN 'spam' THEN 2 ELSE 1 END, c.id DESC";
+    $st = db()->prepare($sql);
+    $st->execute($params);
+    return $st->fetchAll();
+}
+
+/** 改状态；只接受白名单里的值，返回是否真的改动了 */
+function comment_set_status(int $id, string $status): bool
+{
+    if (!in_array($status, ['pending', 'approved', 'spam'], true)) return false;
+    row_save('comments', ['status' => $status], $id);
+    return true;
 }

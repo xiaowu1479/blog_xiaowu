@@ -818,6 +818,145 @@ function render_friend_applies(): void
     layout('友链申请', (string)ob_get_clean(), 'friend_applies');
 }
 
+/* ============================ 评论审核 ============================ */
+function handle_comment(): void
+{
+    $do = get_str('do');
+    $id = get_int('id');
+    if (!$id) err('缺少 id');
+
+    $map = ['approve' => 'approved', 'spam' => 'spam', 'pending' => 'pending'];
+
+    if (isset($map[$do])) {
+        if (!comment_set_status($id, $map[$do])) err('未知操作');
+        flash([
+            'approve' => '已通过，评论会显示在文章页',
+            'spam'    => '已标记为垃圾评论',
+            'pending' => '已放回待审核',
+        ][$do]);
+        go('index.php?p=comments' . (get_str('status') !== '' ? '&status=' . h(get_str('status')) : ''));
+    }
+
+    if ($do === 'delete') {
+        row_delete('comments', $id);
+        flash('已删除这条评论');
+        go('index.php?p=comments');
+    }
+
+    err('未知操作');
+}
+
+function render_comments(): void
+{
+    $filter = get_str('status', 'pending');
+    if (!in_array($filter, ['pending', 'approved', 'spam', 'all'], true)) $filter = 'pending';
+
+    $counts = comment_counts();
+    $items = comments_list($filter);
+    $labels = ['pending' => '待审核', 'approved' => '已通过', 'spam' => '垃圾'];
+    $tabs = ['pending' => '待审核', 'approved' => '已通过', 'spam' => '垃圾', 'all' => '全部'];
+
+    ob_start();
+    ?>
+    <section class="card">
+      <h2>评论审核</h2>
+      <p class="hint">
+        游客在文章页提交的评论会先到这里，点「通过」才会显示在前台。
+        邮箱只在这个页面给你看，前台接口不会返回它。
+      </p>
+
+      <div class="tabs">
+        <?php foreach ($tabs as $key => $label): ?>
+          <a class="<?= $filter === $key ? 'on' : '' ?>" href="index.php?p=comments&status=<?= h($key) ?>">
+            <?= h($label) ?><b><?= (int)$counts[$key] ?></b>
+          </a>
+        <?php endforeach; ?>
+      </div>
+
+      <?php if (!$items): ?>
+        <p class="empty">
+          <?= $filter === 'pending'
+              ? '暂无待审核评论。文章页有人留言后会出现在这里。'
+              : '这个分类下还没有记录。' ?>
+        </p>
+      <?php else: ?>
+      <div class="list-wrap">
+        <table class="list">
+          <colgroup>
+            <col style="width:44px">
+            <col style="width:110px">
+            <col style="width:150px">
+            <col>
+            <col style="width:76px">
+            <col style="width:140px">
+            <col style="width:112px">
+          </colgroup>
+          <thead><tr>
+            <th>#</th><th>昵称</th><th>文章</th><th>内容</th>
+            <th>状态</th><th>提交时间</th><th>操作</th>
+          </tr></thead>
+          <tbody>
+          <?php foreach ($items as $it): ?>
+            <?php $status = (string)$it['status']; ?>
+            <tr>
+              <td><?= (int)$it['id'] ?></td>
+              <td title="<?= h((string)$it['name']) ?>">
+                <span class="apply-name">
+                  <?= h(mb_strimwidth((string)$it['name'], 0, 12, '…')) ?>
+                </span>
+                <?php if (trim((string)$it['email']) !== ''): ?>
+                  <br><small class="muted" title="<?= h((string)$it['email']) ?>">
+                    <?= h(mb_strimwidth((string)$it['email'], 0, 18, '…')) ?>
+                  </small>
+                <?php endif; ?>
+              </td>
+              <td>
+                <?php if ((int)$it['post_id'] > 0): ?>
+                  <a href="../post.html?id=<?= (int)$it['post_id'] ?>" target="_blank" rel="noopener">
+                    <?= h(mb_strimwidth((string)($it['post_title'] ?? ('#' . $it['post_id'])), 0, 14, '…')) ?>
+                  </a>
+                <?php else: ?>
+                  <span class="muted">—</span>
+                <?php endif; ?>
+              </td>
+              <td title="<?= h((string)$it['content']) ?>">
+                <?= h(mb_strimwidth((string)$it['content'], 0, 60, '…')) ?>
+              </td>
+              <td><span class="pill <?= h($status === 'spam' ? 'rejected' : $status) ?>">
+                <?= h($labels[$status] ?? $status) ?></span></td>
+              <td><?= h((string)$it['created_at']) ?></td>
+              <td class="ops">
+                <?php if ($status !== 'approved'): ?>
+                  <form method="post" action="index.php?p=comments&do=approve&id=<?= (int)$it['id'] ?>&status=<?= h($filter) ?>">
+                    <?= csrf_field() ?><button type="submit" title="通过，显示到文章页"><i class="fa-solid fa-check"></i></button>
+                  </form>
+                <?php endif; ?>
+                <?php if ($status !== 'pending'): ?>
+                  <form method="post" action="index.php?p=comments&do=pending&id=<?= (int)$it['id'] ?>&status=<?= h($filter) ?>">
+                    <?= csrf_field() ?><button type="submit" title="放回待审核"><i class="fa-solid fa-rotate-left"></i></button>
+                  </form>
+                <?php endif; ?>
+                <?php if ($status !== 'spam'): ?>
+                  <form method="post" action="index.php?p=comments&do=spam&id=<?= (int)$it['id'] ?>&status=<?= h($filter) ?>">
+                    <?= csrf_field() ?><button type="submit" title="标记为垃圾评论"><i class="fa-solid fa-ban"></i></button>
+                  </form>
+                <?php endif; ?>
+                <form method="post" action="index.php?p=comments&do=delete&id=<?= (int)$it['id'] ?>"
+                      onsubmit="return confirm('确定删除这条评论吗？删掉就找不回来了。')">
+                  <?= csrf_field() ?><button type="submit" class="danger" title="删除"><i class="fa-solid fa-trash"></i></button>
+                </form>
+              </td>
+            </tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+      <?php endif; ?>
+    </section>
+    <?php
+    layout('评论审核', (string)ob_get_clean(), 'comments');
+}
+
 function render_settings(): void
 {
     $s = settings_all();
@@ -1002,6 +1141,7 @@ function layout(string $title, string $content, string $active): void
         'works' => ['作品集', 'fa-solid fa-code'],
         'posts' => ['博客', 'fa-solid fa-pen-nib'],
         'categories' => ['分类', 'fa-solid fa-folder-tree'],
+        'comments' => ['评论审核', 'fa-solid fa-comment-dots'],
         'photos' => ['相册', 'fa-solid fa-images'],
         'media' => ['媒体库', 'fa-solid fa-photo-film'],
         'contacts' => ['社交图标', 'fa-solid fa-share-nodes'],
@@ -1009,6 +1149,7 @@ function layout(string $title, string $content, string $active): void
         'password' => ['修改密码', 'fa-solid fa-key'],
     ];
     $pendingBadge = friend_apply_pending_count();
+    $commentBadge = comment_pending_count();
     $msg = flash_take();
     ?><!DOCTYPE html>
 <html lang="zh-CN">
@@ -1036,6 +1177,9 @@ function layout(string $title, string $content, string $active): void
         <i class="<?= h($icon) ?>"></i><span><?= h($label) ?></span>
         <?php if ($p === 'friend_applies' && $pendingBadge > 0): ?>
           <em class="nav-badge"><?= (int)$pendingBadge ?></em>
+        <?php endif; ?>
+        <?php if ($p === 'comments' && $commentBadge > 0): ?>
+          <em class="nav-badge"><?= (int)$commentBadge ?></em>
         <?php endif; ?>
       </a>
     <?php endforeach; ?>
@@ -1119,6 +1263,7 @@ if (is_post()) {
     if ($p === 'settings') handle_settings();
     elseif ($p === 'media') handle_media();
     elseif ($p === 'friend_applies') handle_friend_apply();
+    elseif ($p === 'comments') handle_comment();
     elseif ($p === 'password') handle_password();
     elseif ($p === 'update') handle_update_action();
     elseif (array_key_exists($p, entity_defs())) handle_entity($p);
@@ -1129,6 +1274,7 @@ switch ($p) {
     case 'settings': render_settings(); break;
     case 'media': render_media(); break;
     case 'friend_applies': render_friend_applies(); break;
+    case 'comments': render_comments(); break;
     case 'password': render_password(); break;
     case 'update': render_update(); break;
     case 'dashboard': render_dashboard(); break;

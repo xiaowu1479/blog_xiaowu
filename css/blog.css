@@ -285,6 +285,24 @@
   font-size: 13px;
 }
 
+/* 代码块：md.css 只给背景给了变量，字色还是继承 bootstrap 的 #212529，
+   深色主题下就成了深灰字 + 深色底，看着像空白。这里把字色也交给变量。 */
+.article-body pre,
+.article-body pre code,
+.md-body pre,
+.md-body pre code {
+  color: var(--ui-text);
+}
+
+.article-body pre {
+  background: var(--ui-card-2);
+}
+
+.article-body :not(pre) > code {
+  color: var(--ui-text);
+  background: var(--ui-card-2);
+}
+
 /* 上下篇 */
 .article-nav {
   display: flex;
@@ -358,6 +376,116 @@
   }
 }
 
+/* ============================================================================
+   方案 C —— 列表宽、正文窄，两套排版分开处理
+   ----------------------------------------------------------------------------
+   博客页：只放宽「列表卡片」的宽度上限，列表用两栏网格铺满，两侧不再留大片空白。
+   文章页：正文回到 720px 舒适阅读宽度，人眼扫行不会累。
+   两套都只覆盖 max-width，不动任何颜色，所以浅色/深色表现和原来一致。
+   ============================================================================ */
+
+/* 只有博客列表页把这层容器放开；首页、文章页仍走 site.css 的 760px */
+body[data-page="blog"] .content {
+  max-width: 1180px;
+}
+
+/* ---------- 列表页：两栏网格 ---------- */
+body[data-page="blog"] .blog-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 4px;
+}
+
+/* 网格里每一项都变成一张小卡，边框代替原来的底部分隔线 */
+body[data-page="blog"] .blog-item {
+  display: flex;
+  flex-direction: column;
+  padding: 13px 15px 14px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-card-2);
+  transition: border-color .2s ease, background .2s ease, transform .2s ease;
+}
+
+body[data-page="blog"] .blog-item:last-child {
+  border-bottom: 1px solid var(--ui-line);
+}
+
+body[data-page="blog"] .blog-item:hover {
+  padding-left: 15px;
+  border-color: var(--ui-accent);
+  background: var(--ui-hover);
+  transform: translateY(-1px);
+}
+
+/* 只有 1 篇时不要孤零零占半行 */
+body[data-page="blog"] .blog-list:has(> .blog-item:only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* 空状态 / 加载失败时退回单栏，别被拆成左右两块 */
+body[data-page="blog"] .blog-list:not(:has(> .blog-item)) {
+  display: block;
+}
+
+/* ---------- 文章页 ----------
+ * 卡片跟列表页一样铺满，不收窄。
+ * 正文文字从标题的左边缘起排版（左对齐），跟「← 全部文章」「标题」「日期」一条竖线到底，
+ * 不再居中——居中会让正文前面空一大块，看着像跟标题对不上。
+ * 图片这类宽内容例外：突破文字宽度，居中铺满整张卡。
+ */
+body[data-page="post"] .content {
+  max-width: 1180px;
+}
+
+body[data-page="post"] .article-body {
+  max-width: 860px;
+  margin-left: 0;
+  margin-right: auto;
+}
+
+/* 图片：不超出卡片边界 */
+body[data-page="post"] .article-body img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 10px auto;
+  border-radius: 10px;
+}
+
+/* 独占一行的图片：突破 860px 文字宽度，居中铺满卡片内部 */
+body[data-page="post"] .article-body > p:has(> img:only-child) {
+  max-width: none;
+  width: auto;
+  margin-left: -6px;
+  margin-right: -6px;
+  text-align: center;
+}
+
+body[data-page="post"] .article-body > p:has(> img:only-child) > img {
+  width: 100%;
+}
+
+/* 窄屏下正文本来就贴着卡片边，再往外扩会顶出边距，收回负边距 */
+@media (max-width: 767px) {
+  body[data-page="post"] .article-body > p:has(> img:only-child) {
+    margin-left: 0;
+    margin-right: 0;
+  }
+}
+
+/* 中等屏幕：列表回到单栏，但宽度仍然保留 */
+@media (max-width: 1023px) {
+  body[data-page="blog"] .content {
+    max-width: 100%;
+  }
+
+  body[data-page="blog"] .blog-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* ============================ 分类（chips + 列表项 + 文章页） ============================ */
 .blog-cats {
   display: flex;
@@ -408,3 +536,325 @@
   border-bottom: 1px dashed currentColor;
 }
 .article-cat:hover { color: var(--ui-accent); text-decoration: none; opacity: .8; }
+
+/* ============================================================================
+   评论区（post.html）—— 姓名 + 内容必填，邮箱选填且不公开
+   ============================================================================ */
+.comments {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--ui-line);
+}
+
+.comments[hidden] {
+  display: none;
+}
+
+.comments-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.comments-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ui-text);
+}
+
+.comments-title i {
+  font-size: 12px;
+  color: var(--ui-accent);
+}
+
+.comments-count {
+  font-size: 11.5px;
+  color: var(--ui-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 评论列表 ---------- */
+.comments-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.cmt {
+  display: flex;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--ui-line);
+}
+
+.cmt:first-child {
+  padding-top: 0;
+}
+
+.cmt-ava {
+  flex: 0 0 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  user-select: none;
+}
+
+.cmt-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.cmt-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.cmt-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ui-text);
+}
+
+.cmt-badge {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(116, 158, 252, .14);
+  font-size: 10px;
+  line-height: 16px;
+  color: var(--ui-accent);
+}
+
+.cmt-time {
+  font-size: 11px;
+  color: var(--ui-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cmt-text {
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--ui-text);
+  overflow-wrap: break-word;
+}
+
+.cmt-empty {
+  margin: 0;
+  padding: 6px 0 14px;
+  font-size: 12.5px;
+  color: var(--ui-muted);
+}
+
+/* ---------- 发表表单 ---------- */
+.cf {
+  margin-top: 16px;
+  padding: 14px 15px 13px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-card-2);
+}
+
+.cf-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ui-text);
+}
+
+.cf-title i {
+  font-size: 11px;
+  color: var(--ui-accent);
+}
+
+.cf-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.cf-field {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-card);
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.cf-field:focus-within,
+.cf-text:focus-within {
+  border-color: var(--ui-accent);
+  box-shadow: 0 0 0 3px rgba(116, 158, 252, .16);
+}
+
+.cf-field > i {
+  font-size: 11px;
+  color: var(--ui-muted);
+}
+
+.cf-field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 12.5px;
+  color: var(--ui-text);
+}
+
+.cf-field input::placeholder,
+.cf-text textarea::placeholder {
+  color: var(--ui-muted);
+}
+
+.cf-text {
+  position: relative;
+  display: block;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-card);
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.cf-text textarea {
+  display: block;
+  width: 100%;
+  padding: 9px 11px 22px;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--ui-text);
+  resize: vertical;
+  min-height: 84px;
+}
+
+.cf-counter {
+  position: absolute;
+  right: 10px;
+  bottom: 6px;
+  font-size: 10.5px;
+  color: var(--ui-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-counter.is-over {
+  color: #e5484d;
+}
+
+/* 蜜罐：正常访客永远看不到 */
+.cf-hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cf-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.cf-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--ui-muted);
+}
+
+.cf-hint i {
+  font-size: 10px;
+}
+
+.cf-hint.is-ok {
+  color: #2f9e44;
+}
+
+.cf-hint.is-err {
+  color: #e5484d;
+}
+
+.cf-submit {
+  flex: 0 0 auto;
+  height: 30px;
+  padding: 0 16px;
+  border: none;
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-accent);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity .2s ease, transform .2s ease;
+}
+
+.cf-submit:hover:not(:disabled) {
+  opacity: .88;
+}
+
+.cf-submit:active:not(:disabled) {
+  transform: scale(.98);
+}
+
+.cf-submit:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+/* ---------- 窄屏 ---------- */
+@media (max-width: 640px) {
+  .cf {
+    padding: 12px 12px 11px;
+  }
+
+  .cf-row {
+    flex-direction: column;
+  }
+
+  .cf-foot {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .cf-submit {
+    width: 100%;
+  }
+
+  .cmt-ava {
+    flex-basis: 26px;
+    width: 26px;
+    height: 26px;
+    font-size: 12px;
+  }
+}
