@@ -121,7 +121,7 @@ function entity_defs(): array
                     . '勾了「前台显示」才出现，链接留空会显示成半透明占位。',
             'fields' => [
                 ['grp', '分组', 'select', true, '', ['social' => 'social（右下角浮动）', 'quick' => 'quick（快捷入口）']],
-                ['icon', '图标', 'text', false, 'FontAwesome 类名，如 fa-brands fa-qq（social 用）'],
+                ['icon', '图标', 'icon', false, 'social 分组填 FontAwesome 类名（点右边「选图标」挑一个），也可以填图片地址'],
                 ['color', '图标颜色', 'text', false, '如 #a0d5ff（social 用）'],
                 ['img', '图片地址', 'upload', false, 'quick 分组用图片，如 img/github-alt.svg'],
                 ['title', '名称', 'text', true, '同时作为鼠标悬停提示'],
@@ -615,8 +615,10 @@ function render_field(array $f, array $row): string
             }
             break;
         case 'icon':
+            // data-icon-input：assets/icon-picker.js 据此挂上选择器和实时预览
             $out .= '<div class="upload-row">'
-                  . '<input id="f_' . $name . '" type="text" name="' . $name . '" value="' . h($value) . '" placeholder="fa-solid fa-code 或 img/logo.svg">'
+                  . '<input id="f_' . $name . '" type="text" name="' . $name . '" value="' . h($value) . '"'
+                  . ' data-icon-input placeholder="fa-brands fa-qq 或 img/logo.svg">'
                   . media_pick_button('f_' . $name)
                   . '<input type="file" name="file_' . $name . '" accept="image/*">'
                   . '</div>';
@@ -731,7 +733,8 @@ function render_entity(string $table, array $def): void
     </div>
     <?php
     $content = (string)ob_get_clean();
-    layout($def['title'], $content, $table);
+    $hasIconField = in_array('icon', array_column($def['fields'], 2), true);
+    layout($def['title'], $content, $table, $hasIconField);
 }
 
 /* ============================ 友链申请审核 ============================ */
@@ -1152,7 +1155,8 @@ function render_dashboard(): void
 }
 
 /* ============================ 布局 ============================ */
-function layout(string $title, string $content, string $active): void
+/** $hasIconField：当前页有 icon 类型字段时，额外输出图标清单与选择器脚本 */
+function layout(string $title, string $content, string $active, bool $hasIconField = false): void
 {
     $nav = [
         'dashboard' => ['概览', 'fa-solid fa-gauge-high'],
@@ -1224,6 +1228,17 @@ function layout(string $title, string $content, string $active): void
 </main>
 <script src="assets/media.js?v=<?= (int)@filemtime(__DIR__ . '/assets/media.js') ?>"></script>
 <script src="assets/field-group.js?v=<?= (int)@filemtime(__DIR__ . '/assets/field-group.js') ?>"></script>
+<?php
+// 图标选择器的类名清单只在本页真有图标字段时才输出，别让每个后台页都背上 46KB
+if ($hasIconField ?? false):
+    require_once __DIR__ . '/assets/icon-list.php';
+?>
+<script type="application/json" id="iconPresets"><?= json_encode(
+    ['brands' => ICON_PRESETS['brands'], 'solid' => ICON_PRESETS['solid'], 'pinned' => ICON_PINNED],
+    JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP
+) ?></script>
+<script src="assets/icon-picker.js?v=<?= (int)@filemtime(__DIR__ . '/assets/icon-picker.js') ?>"></script>
+<?php endif; ?>
 <script>
 /* 手机端抽屉：左上角按钮开关，点遮罩 / 按 Esc / 点菜单项都会关掉 */
 (function () {
