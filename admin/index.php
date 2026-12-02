@@ -122,7 +122,7 @@ function entity_defs(): array
             'fields' => [
                 ['grp', '分组', 'select', true, '', ['social' => 'social（右下角浮动）', 'quick' => 'quick（快捷入口）']],
                 ['icon', '图标', 'icon', false, 'social 分组填 FontAwesome 类名（点右边「选图标」挑一个），也可以填图片地址'],
-                ['color', '图标颜色', 'text', false, '如 #a0d5ff（social 用）'],
+                ['color', '图标颜色', 'color', false, 'social 分组用，点左侧色块挑一个，也可以直接填 #a0d5ff'],
                 ['img', '图片地址', 'upload', false, 'quick 分组用图片，如 img/github-alt.svg'],
                 ['title', '名称', 'text', true, '同时作为鼠标悬停提示'],
                 ['href', '链接', 'text', false, '留空则显示为灰色不可点'],
@@ -524,6 +524,23 @@ function media_pick_button(string $inputId): string
          . ' title="从媒体库选择已有图片，不用重新上传"><i class="fa-solid fa-photo-film"></i></button>';
 }
 
+/**
+ * 取一个能塞进 <input type="color"> 的 #rrggbb：值合法就用它，否则用兜底色。
+ * 浏览器只认 #rrggbb，#abc 和 rgba() 都会让控件退回黑色，所以这里统一补齐。
+ */
+function valid_hex_or(string $v, string $fallback = '#a0d5ff'): string
+{
+    $v = trim($v);
+    if (preg_match('~^#([0-9a-f]{3})$~i', $v, $m)) {
+        $c = $m[1];
+        return '#' . $c[0] . $c[0] . $c[1] . $c[1] . $c[2] . $c[2];
+    }
+    if (preg_match('~^#([0-9a-f]{6})~i', $v, $m)) {
+        return '#' . $m[1];
+    }
+    return $fallback;
+}
+
 /** 标签页图标的 <link>：登录页和后台框架共用；按扩展名给出 MIME */
 function favicon_link(): string
 {
@@ -625,6 +642,18 @@ function render_field(array $f, array $row): string
             if (is_image_src($value)) {
                 $out .= '<div class="thumb"><img src="' . h(preview_src($value)) . '" alt="" onerror="this.remove()"></div>';
             }
+            break;
+        case 'color':
+            // data-color-input：assets/color-picker.js 据此挂上取色器和色板预览
+            $out .= '<div class="color-row">'
+                  . '<input type="color" class="color-swatch" value="' . h(valid_hex_or($value, '#a0d5ff')) . '"'
+                  . ' data-color-native aria-label="' . h($label) . ' 取色">'
+                  . '<input id="f_' . $name . '" type="text" name="' . $name . '" value="' . h($value) . '"'
+                  . ' data-color-input placeholder="#a0d5ff，留空用主题色" spellcheck="false">'
+                  . '<span class="color-clear" role="button" tabindex="0" data-color-clear title="清空，回到主题色">'
+                  . '<i class="fa-solid fa-xmark"></i></span>'
+                  . '</div>'
+                  . '<div class="color-preview" data-color-preview></div>';
             break;
         case 'upload':
             $out .= '<div class="upload-row">'
@@ -734,7 +763,8 @@ function render_entity(string $table, array $def): void
     <?php
     $content = (string)ob_get_clean();
     $hasIconField = in_array('icon', array_column($def['fields'], 2), true);
-    layout($def['title'], $content, $table, $hasIconField);
+    $hasColorField = in_array('color', array_column($def['fields'], 2), true);
+    layout($def['title'], $content, $table, $hasIconField, $hasColorField);
 }
 
 /* ============================ 友链申请审核 ============================ */
@@ -1156,7 +1186,7 @@ function render_dashboard(): void
 
 /* ============================ 布局 ============================ */
 /** $hasIconField：当前页有 icon 类型字段时，额外输出图标清单与选择器脚本 */
-function layout(string $title, string $content, string $active, bool $hasIconField = false): void
+function layout(string $title, string $content, string $active, bool $hasIconField = false, bool $hasColorField = false): void
 {
     $nav = [
         'dashboard' => ['概览', 'fa-solid fa-gauge-high'],
@@ -1238,6 +1268,9 @@ if ($hasIconField ?? false):
     JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP
 ) ?></script>
 <script src="assets/icon-picker.js?v=<?= (int)@filemtime(__DIR__ . '/assets/icon-picker.js') ?>"></script>
+<?php endif; ?>
+<?php if ($hasColorField ?? false): ?>
+<script src="assets/color-picker.js?v=<?= (int)@filemtime(__DIR__ . '/assets/color-picker.js') ?>"></script>
 <?php endif; ?>
 <script>
 /* 手机端抽屉：左上角按钮开关，点遮罩 / 按 Esc / 点菜单项都会关掉 */
