@@ -378,6 +378,10 @@
       outline: { enable: false },
       toolbarConfig: { pin: true },
       preview: {
+        // maxWidth 决定正文两侧的内边距：Vditor 会给编辑器打内联样式
+        // padding = (容器宽 - maxWidth) / 2，默认 800 会让宽屏下段落从中间开始写。
+        // 设成足够大，内边距就只剩 Vditor 保底的那一点，正文从左边缘起排。
+        maxWidth: 99999,
         // 后台在 /admin/ 下，正文里的 img/uploads/x.jpg 显示时要补 ../（只影响渲染，不改内容）
         markdown: { linkBase: '../' },
         hljs: { enable: true, style: dark ? 'native' : 'github', lineNumber: false },

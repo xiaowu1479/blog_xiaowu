@@ -731,6 +731,27 @@ table.kv td { padding: 5px 0; }
 .md--vditor .md-panes textarea { display: none; }
 .md--vditor .md-vditor { width: 100%; }
 
+/* Vditor 会用内联样式给正文加 padding = (容器宽 - preview.maxWidth) / 2，默认 maxWidth 800
+   在后台这种宽卡片里会变成两侧各 70px 的大留白，段落看着像从中间开始。
+   editor.js 已经把 maxWidth 调大到不再触发，这里再把保底的 35px 收到和工具栏对齐的值；
+   !important 是必要的——对方是内联样式。 */
+.md--vditor .vditor-wysiwyg pre.vditor-reset,
+.md--vditor .vditor-ir pre.vditor-reset,
+.md--vditor .vditor-sv.vditor-reset {
+  padding: 12px 14px !important;
+}
+/* 预览区（分屏 / 全屏）同理，别让正文缩在中间 */
+.md--vditor .vditor-preview > .vditor-reset {
+  max-width: none;
+  padding: 12px 14px;
+}
+
+/* 工具栏的 padding-left 也被 Vditor 按正文 padding 反算过（inline 35px），
+   不一起收掉的话按钮行会和下面的正文错位。 */
+.md--vditor .vditor-toolbar {
+  padding-left: 8px !important;
+}
+
 /* 上传失败的浮动提示 */
 .md-easy-toast {
   position: fixed;
