@@ -115,7 +115,10 @@ function entity_defs(): array
         'contacts' => [
             'title' => '社交图标',
             'icon' => 'fa-solid fa-share-nodes',
-            'hint' => 'quick 分组显示在名片卡右上角的两个方形入口；social 分组显示在首页右下角的浮动图标栏（勾了「前台显示」才出现，链接留空会显示成半透明占位）。',
+            'hint' => 'quick 分组显示在名片卡右上角的两个方形入口，用「图片地址」（如 img/github-alt.svg）；'
+                    . 'social 分组显示在首页右下角的浮动图标栏，用「图标」填 FontAwesome 类名。'
+                    . '两个分组的字段互不通用，选好分组后表单会自动只显示该分组用得上的那几项。'
+                    . '勾了「前台显示」才出现，链接留空会显示成半透明占位。',
             'fields' => [
                 ['grp', '分组', 'select', true, '', ['social' => 'social（右下角浮动）', 'quick' => 'quick（快捷入口）']],
                 ['icon', '图标', 'text', false, 'FontAwesome 类名，如 fa-brands fa-qq（social 用）'],
@@ -488,6 +491,18 @@ function render_media(): void
 }
 
 /* ============================ 页面片段 ============================ */
+/**
+ * 实体表单里按当前分组隐藏的字段：table => [依赖字段, [取值 => 被隐藏的字段列表]]
+ * 社交图标这两个字段分工不同且互斥——social 走 FontAwesome 类名，quick 走图片；
+ * 同时暴露两个输入框，用户很容易填错那个不生效的（social 组上传图片后前台没反应）。
+ * 前端渲染时按「分组」下拉的当前值只显示对应的那个；两者在数据库里都保留，切分组不会丢值。
+ */
+const ICON_GROUP_RULES = [
+    'contacts' => ['grp', [
+        'social' => ['img'],   // social：用图标类名，图片字段不显示
+        'quick'  => ['icon', 'color'], // quick：用图片，图标类名和颜色不显示
+    ]],
+];
 /** 值是图片地址（站内 img/…、外链或 data URI），而不是 FontAwesome 类名 */
 function is_image_src(string $v): bool
 {
@@ -526,7 +541,7 @@ function render_field(array $f, array $row): string
     $hint = (string)($f[4] ?? '');
     $req = !empty($f[3]) ? ' <b class="req">*</b>' : '';
     $name = h($key);
-    $out = '<div class="field"><label for="f_' . $name . '">' . h($label) . $req . '</label>';
+    $out = '<div class="field" data-field="' . $name . '"><label for="f_' . $name . '">' . h($label) . $req . '</label>';
 
     switch ($type) {
         case 'textarea':
@@ -643,7 +658,13 @@ function render_entity(string $table, array $def): void
         <h2><?= $editId ? '编辑' : '新增' ?><?= h($def['title']) ?></h2>
         <p class="hint"><?= h($def['hint']) ?></p>
         <form method="post" enctype="multipart/form-data"
-              action="index.php?p=<?= h($table) ?>&do=save<?= $editId ? '&id=' . $editId : '' ?>">
+              action="index.php?p=<?= h($table) ?>&do=save<?= $editId ? '&id=' . $editId : '' ?>"<?php
+              // 有分组互斥规则的实体，把「分组 → 隐藏字段」交给 assets/field-group.js 处理
+              $rule = ICON_GROUP_RULES[$table] ?? null;
+              if ($rule):
+                  echo ' data-field-group="' . h($rule[0]) . '"'
+                     . ' data-field-hide="' . h(json_encode($rule[1], JSON_UNESCAPED_UNICODE)) . '"';
+              endif; ?>>
           <?= csrf_field() ?>
           <?php foreach ($def['fields'] as $f) echo render_field($f, $row); ?>
           <div class="actions">
@@ -1202,6 +1223,7 @@ function layout(string $title, string $content, string $active): void
   <?= $content ?>
 </main>
 <script src="assets/media.js?v=<?= (int)@filemtime(__DIR__ . '/assets/media.js') ?>"></script>
+<script src="assets/field-group.js?v=<?= (int)@filemtime(__DIR__ . '/assets/field-group.js') ?>"></script>
 <script>
 /* 手机端抽屉：左上角按钮开关，点遮罩 / 按 Esc / 点菜单项都会关掉 */
 (function () {

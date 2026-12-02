@@ -437,6 +437,9 @@ function site_payload(): array
         } else {
             $contacts[] = [
                 'icon' => $c['icon'],
+                // img 是历史字段：社交图标一直靠 FontAwesome 类名渲染，图片不起作用。
+                // 这里仍然带出来，是为了让后台「社交图标」页能判断这行用了图片、给出对不上的提示。
+                'img' => $c['img'],
                 'color' => $c['color'] !== '' ? $c['color'] : '#141414',
                 'title' => $c['title'],
                 'href' => $c['href'] !== '' ? $c['href'] : null,
