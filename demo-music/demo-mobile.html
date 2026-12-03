@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>手机端 · A / B / C</title>
+<link rel="stylesheet" href="../css/all.min.css">
+<style>
+  :root{--text:#141414;--card:#fefefe;--card2:#f5f6f9;--line:rgba(0,0,0,.08);--muted:rgba(0,0,0,.45);--accent:#749efc;--accent2:#a78bfa}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:var(--text);background:#eef1f6;-webkit-font-smoothing:antialiased;padding:26px 24px 34px}
+  h1{font-size:16px;margin-bottom:4px}
+  .lead{font-size:11.5px;color:var(--muted);margin-bottom:20px}
+  .row{display:flex;gap:26px;align-items:flex-start}
+  .item{text-align:center}
+  .phone{width:212px;height:400px;background:var(--card);border:7px solid #1e293b;border-radius:26px;position:relative;overflow:hidden;box-shadow:0 12px 30px rgba(17,24,39,.18)}
+  .notch{position:absolute;left:50%;top:0;transform:translateX(-50%);width:66px;height:14px;background:#1e293b;border-radius:0 0 10px 10px;z-index:5}
+  .nav{height:40px;display:flex;align-items:center;padding:0 10px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.95)}
+  .nav b{font-size:11px}
+  .nav .r{margin-left:auto;display:flex;align-items:center;gap:5px}
+  .content{padding:10px 10px 0}
+  .av{width:34px;height:34px;border-radius:50%;object-fit:cover}
+  .h{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .h .n{font-size:11px;font-weight:600}
+  .h .d{font-size:8.5px;color:var(--muted);margin-top:2px}
+  .bar{height:7px;border-radius:4px;background:var(--card2);margin-bottom:6px}
+  .w40{width:40%}.w80{width:80%}.w60{width:60%}
+  .cap{font-size:11px;color:var(--muted);margin-top:9px;line-height:1.6}
+  .cap b{color:var(--text);font-size:11.5px}
+  /* A 底栏 */
+  .barA{position:absolute;left:0;right:0;bottom:0;height:48px;display:flex;align-items:center;gap:7px;padding:0 10px;background:rgba(255,255,255,.95);border-top:1px solid var(--line)}
+  .cv{width:28px;height:28px;border-radius:6px;object-fit:cover}
+  .bars{display:flex;align-items:flex-end;gap:2px;height:12px}
+  .bars i{display:block;width:2px;border-radius:2px;background:var(--accent);animation:eq 1s ease-in-out infinite}
+  .bars i:nth-child(1){height:5px}.bars i:nth-child(2){height:10px;animation-delay:.18s}.bars i:nth-child(3){height:7px;animation-delay:.36s}
+  @keyframes eq{0%,100%{transform:scaleY(.45)}50%{transform:scaleY(1)}}
+  .track{position:relative;flex:1;height:3px;border-radius:2px;background:rgba(0,0,0,.10)}
+  .fill{position:absolute;left:0;top:0;bottom:0;width:38%;border-radius:2px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  .cbtn{width:24px;height:24px;border:0;background:transparent;border-radius:50%;display:grid;place-items:center;color:var(--muted);font-size:10px}
+  .cbtn.play{width:26px;height:26px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:9px}
+  /* B 球 */
+  .orb{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+  .dock{display:flex;gap:7px}
+  .dock span{width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.92);border:1px solid var(--line);display:grid;place-items:center;font-size:9.5px;color:#608099}
+  .ball{width:38px;height:38px;border-radius:50%;position:relative;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;color:#fff;font-size:12px;box-shadow:0 6px 16px rgba(116,158,252,.45)}
+  .ball::after{content:"";position:absolute;inset:4px;border-radius:50%;border:1.5px dotted rgba(255,255,255,.55);animation:spin 6s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  /* C 导航 */
+  .mini{display:flex;align-items:center;gap:5px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:3px 7px 3px 3px}
+  .mini img{width:18px;height:18px;border-radius:50%;object-fit:cover}
+  .mini .mt{position:relative;width:34px;height:3px;border-radius:2px;background:rgba(0,0,0,.10)}
+  .mini .mt i{position:absolute;left:0;top:0;bottom:0;width:40%;border-radius:2px;background:var(--accent)}
+  .mini i.f{font-size:8px;color:var(--accent)}
+  .mini i.x{font-size:8px;color:var(--muted)}
+</style>
+</head>
+<body>
+  <h1>手机端形态对比</h1>
+  <div class="lead">同样是「进站自动播放 + 可关」，三种摆法在窄屏上的观感差别很大。</div>
+  <div class="row">
+
+    <div class="item">
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="nav"><b>小悟大人</b></div>
+        <div class="content">
+          <div class="h"><img class="av" src="../img/zainideshenbian.jpg" alt=""><div><div class="n">小悟大人</div><div class="d">记录生活与代码</div></div></div>
+          <div class="bar w40"></div><div class="bar w80"></div><div class="bar w60"></div><div class="bar w80"></div><div class="bar w40"></div><div class="bar w60"></div>
+        </div>
+        <div class="barA">
+          <img class="cv" src="../img/zainideshenbian.jpg" alt="">
+          <div class="bars"><i></i><i></i><i></i></div>
+          <div class="track"><div class="fill"></div></div>
+          <button class="cbtn play"><i class="fa-solid fa-pause"></i></button>
+          <button class="cbtn" title="关闭"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
+      <div class="cap"><b>A · 底部条</b><br>功能最全，但吃掉 48px 版面</div>
+    </div>
+
+    <div class="item">
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="nav"><b>小悟大人</b></div>
+        <div class="content">
+          <div class="h"><img class="av" src="../img/zainideshenbian.jpg" alt=""><div><div class="n">小悟大人</div><div class="d">记录生活与代码</div></div></div>
+          <div class="bar w40"></div><div class="bar w80"></div><div class="bar w60"></div><div class="bar w80"></div><div class="bar w40"></div><div class="bar w60"></div>
+        </div>
+        <div class="orb">
+          <div class="dock">
+            <span><i class="fa-brands fa-qq"></i></span>
+            <span><i class="fa-regular fa-envelope"></i></span>
+          </div>
+          <div class="ball"><i class="fa-solid fa-music"></i></div>
+        </div>
+      </div>
+      <div class="cap"><b>B · 悬浮球</b><br>不占版面，拇指区最顺手</div>
+    </div>
+
+    <div class="item">
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="nav">
+          <b>小悟大人</b>
+          <div class="r">
+            <div class="mini">
+              <img src="../img/zainideshenbian.jpg" alt="">
+              <div class="mt"><i></i></div>
+              <i class="fa-solid fa-pause f"></i>
+              <i class="fa-solid fa-xmark x"></i>
+            </div>
+          </div>
+        </div>
+        <div class="content">
+          <div class="h"><img class="av" src="../img/zainideshenbian.jpg" alt=""><div><div class="n">小悟大人</div><div class="d">记录生活与代码</div></div></div>
+          <div class="bar w40"></div><div class="bar w80"></div><div class="bar w60"></div><div class="bar w80"></div><div class="bar w40"></div><div class="bar w60"></div>
+        </div>
+      </div>
+      <div class="cap"><b>C · 导航栏</b><br>最克制，但按钮太小难点</div>
+    </div>
+
+  </div>
+</body>
+</html>

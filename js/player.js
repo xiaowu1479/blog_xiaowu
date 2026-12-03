@@ -1,86 +1,24 @@
+/* 首页顶部音乐播放控制（已停用）
+   ----------------------------------------------------------------------------
+   音乐改成了右下角悬浮球，实现全部在 js/music-orb.js：
+   旧工具条里的播放键、音柱、<audio> 已经从 index.html 里删掉，
+   整段 syaudbf() 逻辑也一起废弃（它绑死的那些节点不存在了）。
 
-/* 首页顶部音乐播放控制 */
-function syaudbf(){
-    
-    
-    
-    var bfkztu="sh-main-top-mu";//获得播放控制按钮
-    var bfz=document.getElementById(bfkztu).lang;//获得播放状态
-    //console.log(bfz);
-
-    var audio = document.getElementById("sh-main-top-musicplay-b");//取到音乐播放器
-    
-
-    if (bfz == 0) {
-        //没有播放则开始播放音乐
-        document.getElementById("musicplay").pause();//暂停独立音乐播放器
-        
-        audio.play();//播放音乐
-        document.getElementById(bfkztu).lang="1";//更新播放状态为播放中
-        document.getElementById("sh-main-top-mucisjd").style.display="block";//显示音乐播放动画
-        document.getElementById("sh-main-top-g-m").style="background: rgb(255,255,255,0);";//去除上级父元素背景
-
-        var tul=document.querySelector("#sh-main-top-mu").getAttribute("data-bfzt");//获取当前的图标
-        //console.log(tul)
-        if (tul == "bb") {
-            document.getElementById("sh-main-top-mu").className="fa-regular fa-circle-pause fa-lg";
-            document.querySelector("#sh-main-top-mu").setAttribute("data-bfzt","bbz");
-        }else if(tul == "bbh"){
-            document.getElementById("sh-main-top-mu").className="fa-regular fa-circle-pause fa-lg";
-            document.querySelector("#sh-main-top-mu").setAttribute("data-bfzt","zbbh");
-        }
-        
-            //开一个定时器,每500毫秒检测音乐播放状态
-            timer2=setInterval(function(){
-            if(audio.paused){
-                // 当音乐没有播放时则关闭定时器 
-                //--------console.log("关闭定时器");
-                //console.log("未播放");
-                
-                document.getElementById(bfkztu).lang="0";//更新播放状态为未播放
-                document.getElementById("sh-main-top-mucisjd").style.display="none";//隐藏音乐播放动画
-                document.getElementById("sh-main-top-g-m").style="background: rgb(215 215 215 / 75%);";//恢复上级父元素背景
-                var tul=document.querySelector("#sh-main-top-mu").getAttribute("data-bfzt");//获取当前的图标
-                //console.log(tul)
-                if (tul == "bbz") {
-                    document.getElementById("sh-main-top-mu").className = "fa-regular fa-circle-play fa-lg"
-                    document.querySelector("#sh-main-top-mu").setAttribute("data-bfzt","bb");
-                }else if(tul == "zbbh"){
-                    document.getElementById("sh-main-top-mu").className = "fa-regular fa-circle-play fa-lg"
-                    document.querySelector("#sh-main-top-mu").setAttribute("data-bfzt","bbh");
-                }
-                clearInterval(timer2);//关闭定时器
-                return;
-                
-            }else{
-                //console.log("在播放");
-            }
-                
-            },500);
-    }else{
-        //在播放则暂停播放
-        audio.pause();//暂停播放音乐
-        clearInterval(timer2);//关闭定时器
-        document.getElementById(bfkztu).lang="0";//更新播放状态为未播放
-        document.getElementById("sh-main-top-mucisjd").style.display="none";//隐藏音乐播放动画
-        document.getElementById("sh-main-top-g-m").style="background: rgb(215 215 215 / 75%);";//恢复上级父元素背景
-        var tul=document.querySelector("#sh-main-top-mu").getAttribute("data-bfzt");//获取当前的图标
-        //console.log(tul)
-        if (tul == "bbz") {
-            document.getElementById("sh-main-top-mu").className = "fa-regular fa-circle-play fa-lg"
-            document.querySelector("#sh-main-top-mu").setAttribute("data-bfzt","bb");
-        }else if(tul == "zbbh"){
-            document.getElementById("sh-main-top-mu").className = "fa-regular fa-circle-pause fa-lg"
-            document.querySelector("#sh-main-top-mu").setAttribute("data-bfzt","bbh");
-        }
-
-    }
-
-    
-
-
+   现在顶栏只留一个音乐入口按钮（index.html 的 #musicEntry），
+   它 onclick="syaudbf()" 走的就是这里：转手去展开/收起右下角播放卡片。
+   保留这个全局名，是为了缓存里的旧页面或外部调用不至于抛 ReferenceError。
+   ---------------------------------------------------------------------------- */
+if (typeof window.syaudbf !== 'function') {
+  window.syaudbf = function (ev) {
+    if (!window.ZhsMusic) return;
+    if (typeof window.ZhsMusic.toggle === 'function') window.ZhsMusic.toggle(ev);
+    else window.ZhsMusic.open();
+  };
 }
 
+/* 从 MP3 的 ID3 标签里读歌名 / 歌手 / 专辑 / 封面。
+   目前没人调用（后台只是直接给一个音频地址），先原样留着备用；
+   注意它依赖全局的 ID3 库，那个库并没有随页面一起加载。 */
 function showTags(url) {
       var tags = ID3.getAllTags(url);
       console.log(tags);
@@ -101,5 +39,3 @@ function showTags(url) {
         document.getElementById('picture').style.display = "none";
       }
     }
-
-

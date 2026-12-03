@@ -564,6 +564,72 @@ body.nav-open .nav-backdrop {
   display: none;
 }
 
+/* 音乐入口（顶栏）：播放器本体在右下角悬浮球，这里是它的开关按钮 */
+.hero-bar .mo-hook {
+  position: relative;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.hero-bar .mo-hook img {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border-radius: 5px;
+  opacity: .72;
+  transition: opacity .2s;
+}
+
+.hero-bar .mo-hook:hover img,
+.hero-bar .mo-hook.is-playing img,
+.hero-bar .mo-hook[aria-expanded="true"] img {
+  opacity: 1;
+}
+
+/* 右上角三根音柱：只有真正在放的时候才动 */
+.hero-bar .mo-hook__bars {
+  position: absolute;
+  top: 3px;
+  right: 2px;
+  display: none;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 7px;
+}
+
+.hero-bar .mo-hook.is-playing .mo-hook__bars {
+  display: flex;
+}
+
+.hero-bar .mo-hook__bars i {
+  width: 2px;
+  height: 100%;
+  border-radius: 1px;
+  background: var(--ui-accent);
+  transform-origin: bottom;
+  animation: mo-eq 1s ease-in-out infinite;
+}
+
+.hero-bar .mo-hook__bars i:nth-child(1) { animation-delay: -.2s; }
+.hero-bar .mo-hook__bars i:nth-child(2) { animation-delay: -.6s; }
+.hero-bar .mo-hook__bars i:nth-child(3) { animation-delay: -.4s; }
+
+/* 关掉音乐后，入口留在原位但变灰（点一下可以重新打开） */
+.hero-bar .mo-hook.is-off img {
+  opacity: .32;
+  filter: grayscale(1);
+}
+
+/* 后台没配音乐：按钮整个不出现 */
+.hero-bar .mo-hook.is-hidden {
+  display: none;
+}
+
 /* 网易云标示 */
 .hero-bar .left-4-2 {
   display: grid;
@@ -608,26 +674,13 @@ body.nav-open .nav-backdrop {
   transform: translateY(-1px);
 }
 
-.qk--text {
-  width: auto;
-  padding: 0 9px 0 7px;
-  font-size: 11.5px;
-  letter-spacing: .2px;
-}
-
-.qk--text img {
-  width: 14px;
-  height: 14px;
-  border-radius: 4px;
-}
-
 .hero-bar__quick {
   display: flex;
   align-items: center;
   gap: 4px;
 }
 
-/* 后台维护的两个外部入口 */
+/* 后台维护的外部入口（旧版：图片 SVG，已由下面 .qk-icon 取代，保留以防缓存） */
 .hero-bar__quick .applesb-2 {
   display: grid;
   place-items: center;
@@ -652,6 +705,52 @@ body.nav-open .nav-backdrop {
 .hero-bar__quick .applesb-2.is-off {
   opacity: .4;
   cursor: not-allowed;
+}
+
+/* 后台「社交图标」驱动的前台图标：复用 .qk 的 30×30 尺寸 */
+.hero-bar__quick .qk-icon {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 9px;
+  color: var(--brand-ink, var(--ui-text));
+}
+
+.hero-bar__quick .qk-icon i {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.hero-bar__quick .qk-icon:hover {
+  color: var(--brand-ink-d, var(--ui-text));
+  background: var(--brand-soft, var(--ui-hover));
+}
+
+/* 没填链接的：只降透明度 + 禁止光标，颜色仍然保留品牌色，一眼能认出是哪个平台 */
+.hero-bar__quick .qk-icon.is-off {
+  color: var(--brand-ink, var(--ui-text));
+  opacity: .45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* 深色主题：换成 brandVars() 算好的亮版色，否则 X 这类近黑的品牌色会糊在背景里 */
+body.dark-mode .hero-bar__quick .qk-icon {
+  color: var(--brand-ink-d, var(--ui-text));
+}
+
+body.dark-mode .hero-bar__quick .qk-icon:hover {
+  color: var(--brand-ink-d, var(--ui-text));
+  background: var(--brand-soft-d, var(--ui-hover));
+}
+
+body.dark-mode .hero-bar__quick .qk-icon.is-off {
+  color: var(--brand-ink-d, var(--ui-muted));
+}
+
+.hero-bar__quick .qk-icon.is-off:hover {
+  background: transparent;
+  transform: none;
 }
 
 /* 工具按钮与国旗 */
@@ -2079,7 +2178,7 @@ main.main {
 .social-dock {
   position: fixed;
   right: 20px;
-  bottom: 20px;
+  bottom: 82px;      /* 给下面那颗 46px 音乐球让位（20 + 46 + 16） */
   z-index: 45;
   display: flex;
   flex-direction: column;
@@ -2138,7 +2237,7 @@ body.dark-mode .social-dock__item:hover {
 @media (max-width: 640px) {
   .social-dock {
     right: 12px;
-    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
     gap: 7px;
   }
 
@@ -2152,8 +2251,396 @@ body.dark-mode .social-dock__item:hover {
   }
 }
 
+/* ---------- 右下角音乐球（js/music-orb.js） ----------
+   静止时是一颗 46px 渐变圆球，压在社交图标竖排下面；点开才展开成卡片。
+   颜色全走 --ui-* 令牌，深浅色主题自动跟随。 */
+.mo-orb {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 46;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  translate: none;
+}
+
+/* 歌名 / 提示这类长文本换行时不要把球挤歪 */
+.mo-orb * {
+  box-sizing: border-box;
+}
+
+.mo-ball {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: #fff;
+  font-size: 15px;
+  background: linear-gradient(135deg, var(--ui-accent), var(--ui-accent-2));
+  box-shadow: 0 8px 22px rgba(116, 158, 252, .45);
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+
+.mo-ball i {
+  line-height: 1;
+  pointer-events: none;
+}
+
+/* 内圈虚线：一直在慢转，表示「有音乐在」 */
+.mo-ball::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  border: 2px dotted rgba(255, 255, 255, .55);
+  animation: mo-spin 6s linear infinite;
+  pointer-events: none;
+}
+
+/* 外圈脉动：只在播放时出现 */
+.mo-ball::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 2px solid rgba(116, 158, 252, .35);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mo-orb.is-playing .mo-ball::before {
+  animation: mo-pulse 2s ease-out infinite;
+}
+
+.mo-orb.is-playing .mo-ball::after {
+  border-color: rgba(255, 255, 255, .8);
+}
+
+.mo-ball:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(116, 158, 252, .55);
+}
+
+.mo-ball:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 3px;
+}
+
+.mo-orb.is-open .mo-ball {
+  transform: rotate(90deg);
+}
+
+.mo-orb.is-off .mo-ball {
+  background: var(--ui-card-2);
+  color: var(--ui-muted);
+  box-shadow: var(--ui-shadow);
+}
+
+.mo-orb.is-off .mo-ball::after {
+  border-color: var(--ui-line);
+  animation: none;
+}
+
+/* 卡片 */
+.mo-panel {
+  width: 256px;
+  padding: 13px;
+  border-radius: 14px;
+  border: 1px solid var(--ui-line);
+  background: var(--ui-glass);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 14px 34px rgba(17, 24, 39, .16);
+  opacity: 0;
+  transform: translateY(8px) scale(.96);
+  transform-origin: 100% 100%;
+  pointer-events: none;
+  transition: opacity .18s ease, transform .18s ease;
+}
+
+.mo-orb.is-open .mo-panel {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.mo-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 11px;
+}
+
+.mo-cover {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  border-radius: 9px;
+  object-fit: cover;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .14);
+  background: var(--ui-card-2);
+}
+
+.mo-meta {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.mo-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ui-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mo-sub {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--ui-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 音柱：播放时才跳 */
+.mo-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 16px;
+  flex: 0 0 auto;
+  opacity: .35;
+}
+
+.mo-bars i {
+  display: block;
+  width: 2.5px;
+  border-radius: 2px;
+  background: var(--ui-accent);
+  transform: scaleY(.45);
+}
+
+.mo-bars i:nth-child(1) { height: 6px; }
+.mo-bars i:nth-child(2) { height: 13px; }
+.mo-bars i:nth-child(3) { height: 9px; }
+.mo-bars i:nth-child(4) { height: 15px; }
+.mo-bars i:nth-child(5) { height: 5px; }
+
+.mo-orb.is-playing .mo-bars {
+  opacity: 1;
+}
+
+.mo-orb.is-playing .mo-bars i {
+  animation: mo-eq 1s ease-in-out infinite;
+}
+
+.mo-orb.is-playing .mo-bars i:nth-child(2) { animation-delay: .18s; }
+.mo-orb.is-playing .mo-bars i:nth-child(3) { animation-delay: .36s; }
+.mo-orb.is-playing .mo-bars i:nth-child(4) { animation-delay: .54s; }
+.mo-orb.is-playing .mo-bars i:nth-child(5) { animation-delay: .72s; }
+
+/* 进度 */
+.mo-time-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--ui-muted);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 4px;
+}
+
+.mo-track {
+  position: relative;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ui-line);
+  cursor: pointer;
+  touch-action: none;
+}
+
+/* 加大点击热区，4px 的细条手指点不准 */
+.mo-track::before {
+  content: "";
+  position: absolute;
+  inset: -8px 0;
+}
+
+.mo-track__fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--ui-accent), var(--ui-accent-2));
+  pointer-events: none;
+}
+
+.mo-track__knob {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--ui-accent);
+  transform: translate(-50%, -50%);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .2);
+  pointer-events: none;
+}
+
+.mo-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
+.mo-ctrls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mo-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--ui-muted);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+
+.mo-btn i {
+  line-height: 1;
+  pointer-events: none;
+}
+
+.mo-btn:hover {
+  background: var(--ui-hover);
+  color: var(--ui-accent);
+}
+
+.mo-btn:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+
+.mo-btn--play {
+  width: 32px;
+  height: 32px;
+  color: #fff;
+  background: linear-gradient(135deg, var(--ui-accent), var(--ui-accent-2));
+}
+
+.mo-btn--play:hover {
+  color: #fff;
+  filter: brightness(1.06);
+}
+
+/* 提示气泡 */
+.mo-tip {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #2b2b2b;
+  color: #fff;
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .2);
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+  transition: opacity .2s ease, transform .2s ease;
+}
+
+.mo-orb.has-tip .mo-tip {
+  opacity: 1;
+  transform: none;
+}
+
+/* 屏幕阅读器专用 */
+.mo-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@keyframes mo-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes mo-pulse {
+  0%   { transform: scale(.92); opacity: .9; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+
+@keyframes mo-eq {
+  0%, 100% { transform: scaleY(.45); }
+  50%      { transform: scaleY(1); }
+}
+
+@media (max-width: 640px) {
+  .mo-orb {
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    gap: 8px;
+  }
+
+  .mo-ball {
+    width: 38px;
+    height: 38px;
+    font-size: 12px;
+  }
+
+  .mo-panel {
+    width: calc(100vw - 24px);
+    max-width: 260px;
+    padding: 11px;
+  }
+
+  .mo-cover {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mo-ball::after,
+  .mo-ball::before,
+  .mo-orb.is-playing .mo-bars i,
+  .hero-bar .mo-hook__bars i {
+    animation: none;
+  }
+
+  .mo-orb.is-playing .mo-ball::before {
+    opacity: .5;
+    animation: none;
+  }
+}
+
 @media print {
-  .social-dock {
+  .social-dock,
+  .mo-orb {
     display: none;
   }
 }

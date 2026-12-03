@@ -48,11 +48,11 @@ const SITE = {
     { icon: 'fa-brands fa-twitter', color: '#f4a0c0', title: 'Twitter', href: null }
   ],
 
-  /* ---- 右上角快捷按钮（GitHub / 部署） ---- */
-  quick: [
-    { img: 'img/github-alt.svg', title: 'GitHub', href: null },
-    { img: 'img/octopus-deploy.svg', title: '部署', href: null }
-  ],
+  /* ---- 工具条快捷入口 ----
+     以前是写死的图片数组（GitHub / 部署两张 svg），现在改为直接复用后台
+     「社交图标」里的 social 分组（见下面的 contacts），这里不再单独维护。
+     这个空数组只是接口兜底：万一 SITE.contacts 取不到，工具条就是空的。 */
+  quick: [],
 
   /* ---- 作品集 ---- */
   works: [
@@ -300,61 +300,54 @@ const SITE = {
     }
   }
 
-  /* ---------------- 首页音乐 ---------------- */
+  /* ---------------- 音乐（右下角悬浮球，实现在 js/music-orb.js） ----------------
+     这里只负责把后台的数据递过去：src 为空 = 后台关掉了音乐，播放器整体消失。
+     首屏和 router.js 局部换页都会走一遍 mountPage，所以后台改了歌名/封面，
+     切一次菜单就能同步；播放状态由 music-orb.js 自己维护，不会被重建。 */
   function renderMusic() {
-    const audio = $('#sh-main-top-musicplay-b');
-    if (!audio || !SITE.music) return;
-
-    const music = SITE.music;
-    const src = (music.src || '').trim();
-    const player = document.querySelector('.hero-bar .left-4-1');
-    const netease = document.querySelector('.hero-bar .left-4-2');
-
-    if (src) {
-      if (audio.getAttribute('src') !== src) {
-        audio.src = src;
-        audio.load();
-      }
-    } else {
-      // 后台清空音频地址 = 关闭首页音乐（index.html 里的静态默认曲不再兜底）
-      audio.pause();
-      audio.removeAttribute('src');
-      audio.load();
-    }
-
-    // 没有音频时整块藏起来：留一个点了没反应的播放键更奇怪
-    if (player) player.style.display = src ? '' : 'none';
-    if (netease) netease.style.display = src ? '' : 'none';
-
-    const title = (music.title || '').trim();
-    const cover = $('#musicCover');
-    if (cover) {
-      if (music.cover) cover.src = music.cover;
-      cover.alt = title ? '正在播放：' + title : '正在播放';
-      if (title) cover.title = '正在播放：' + title;
-    }
-
-    if (title) {
-      const wrap = $('#sh-main-top-g-m');
-      if (wrap) wrap.setAttribute('lang', title);
-      if (player) player.setAttribute('aria-label', '正在播放：' + title);
-    }
+    if (!window.ZhsMusic || !window.ZhsMusic.apply) return;
+    window.ZhsMusic.apply(SITE.music || null);
   }
 
-  /* ---------------- 快捷入口 & 联系方式 ---------------- */
+  /* ---------------- 工具条快捷入口 & 联系方式 ---------------- */
+  /**
+   * 把后台「社交图标」里的 social 分组渲染到工具条右侧的 #quickLinks。
+   * 每条用 FontAwesome 类名 + 颜色，跟右下角浮动图标栏是同一份数据、同一套配色。
+   * href 没填的渲染成半透明占位（cursor:not-allowed），填了才变成可点链接。
+   */
   function renderQuick() {
     const box = $('#quickLinks');
-    if (box) {
-      box.innerHTML = '';
-      SITE.quick.forEach((q) => {
-        box.appendChild(linkOrBlock(q.href, 'applesb-2', [
-          make('img', { src: q.img, alt: q.title })
-        ], { newTab: true, offTitle: q.title + '：链接待填写' }));
-      });
-    }
+    if (!box) return;
+    box.innerHTML = '';
 
-    // 侧栏底部的社交图标已移除（占位链接没有实际用途）。
-    // 数据仍保留在后台「社交图标」页，需要时把 #contacts 容器与渲染逻辑加回来即可。
+    const list = Array.isArray(SITE.contacts) ? SITE.contacts : [];
+    list.filter((c) => c && c.icon).forEach((c) => {
+      const href = String(c.href == null ? '' : c.href).trim();
+      const title = String(c.title || '');
+      const icon = make('i', { class: c.icon });
+      const style = brandVars(c.color);
+
+      if (href === '') {
+        box.appendChild(make('span', {
+          class: 'qk qk-icon is-off',
+          title: (title ? title + '：' : '') + '链接待填写',
+          'aria-label': (title ? title + '：' : '') + '链接待填写',
+          style: style
+        }, [icon]));
+        return;
+      }
+
+      const external = /^https?:/i.test(href);
+      box.appendChild(make('a', {
+        class: 'qk qk-icon',
+        href: href,
+        title: title,
+        'aria-label': title,
+        target: external ? '_blank' : null,
+        rel: external ? 'noopener noreferrer' : null,
+        style: style
+      }, [icon]));
+    });
   }
 
   /* ---------------- 关于 / 旗下站点 / 赞赏 ---------------- */

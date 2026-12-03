@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>B · 右下角悬浮球</title>
+<link rel="stylesheet" href="../css/all.min.css">
+<style>
+  :root{--text:#141414;--card:#fefefe;--card2:#f5f6f9;--line:rgba(0,0,0,.08);--muted:rgba(0,0,0,.45);--accent:#749efc;--accent2:#a78bfa}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:var(--text);background:#eef1f6;-webkit-font-smoothing:antialiased;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+  .browser{flex:1;background:var(--card);display:flex;flex-direction:column;overflow:hidden}
+  .tabs{height:38px;background:#e7ebf2;display:flex;align-items:flex-end;padding:0 12px;gap:6px;flex:0 0 auto}
+  .tab{height:30px;background:var(--card);border-radius:8px 8px 0 0;padding:0 14px;display:flex;align-items:center;gap:8px;font-size:11.5px;color:#3a3a3a;max-width:220px}
+  .tab i{font-size:9px;color:#8b95a5}
+  .addr{height:34px;background:var(--card);display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--line);flex:0 0 auto}
+  .addr .u{flex:1;height:22px;background:var(--card2);border-radius:999px;font-size:11px;color:var(--muted);display:flex;align-items:center;padding:0 12px}
+  .page{flex:1;overflow:hidden;position:relative;background:#eef1f6;padding:18px 22px}
+  .hero{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;align-items:center;gap:14px;box-shadow:0 6px 20px rgba(17,24,39,.06)}
+  .avatar{width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.12)}
+  .hero h1{font-size:16px;letter-spacing:.5px}
+  .hero p{font-size:11.5px;color:var(--muted);margin-top:4px}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+  .c{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .c .bar{height:8px;border-radius:4px;background:var(--card2);margin-bottom:7px}
+  .c .bar.w40{width:40%}.c .bar.w80{width:80%}.c .bar.w60{width:60%}
+  .c h3{font-size:12px;margin-bottom:9px}
+
+  .orb{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+  .orb-ball{width:46px;height:46px;border-radius:50%;position:relative;cursor:pointer;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;color:#fff;font-size:15px;
+    box-shadow:0 8px 22px rgba(116,158,252,.45)}
+  .orb-ball::before{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid rgba(116,158,252,.35);animation:pulse 2s ease-out infinite}
+  @keyframes pulse{0%{transform:scale(.92);opacity:.9}100%{transform:scale(1.35);opacity:0}}
+  .orb-ball::after{content:"";position:absolute;inset:5px;border-radius:50%;border:2px dotted rgba(255,255,255,.55);animation:spin 6s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .dock{display:flex;gap:10px;align-items:center}
+  .dock span{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.92);border:1px solid var(--line);display:grid;place-items:center;font-size:12px;color:#608099;box-shadow:0 3px 10px rgba(17,24,39,.08)}
+  .cardB{width:256px;background:rgba(255,255,255,.95);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:14px;padding:13px;box-shadow:0 14px 34px rgba(17,24,39,.16)}
+  .top{display:flex;gap:10px;align-items:center;margin-bottom:11px}
+  .cv2{width:44px;height:44px;border-radius:9px;object-fit:cover;box-shadow:0 2px 8px rgba(0,0,0,.14)}
+  .meta .t{font-size:12.5px;font-weight:600}
+  .meta .a{font-size:11px;color:var(--muted);margin-top:2px}
+  .bars{display:flex;align-items:flex-end;gap:2px;height:16px;margin-left:auto}
+  .bars i{display:block;width:2.5px;border-radius:2px;background:var(--accent);animation:eq 1s ease-in-out infinite}
+  .bars i:nth-child(1){height:6px}.bars i:nth-child(2){height:13px;animation-delay:.18s}
+  .bars i:nth-child(3){height:9px;animation-delay:.36s}.bars i:nth-child(4){height:15px;animation-delay:.54s}
+  .bars i:nth-child(5){height:5px;animation-delay:.72s}
+  @keyframes eq{0%,100%{transform:scaleY(.45)}50%{transform:scaleY(1)}}
+  .track{position:relative;height:4px;border-radius:2px;background:rgba(0,0,0,.10);margin-bottom:6px}
+  .fill{position:absolute;left:0;top:0;bottom:0;width:42%;border-radius:2px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  .knob{position:absolute;top:50%;left:42%;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--accent);transform:translate(-50%,-50%);box-shadow:0 1px 4px rgba(0,0,0,.2)}
+  .tm{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums;margin-bottom:4px}
+  .foot{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+  .ctrls{display:flex;align-items:center;gap:4px}
+  .cbtn{width:28px;height:28px;border:0;background:transparent;border-radius:50%;display:grid;place-items:center;color:var(--muted);font-size:12px;cursor:pointer}
+  .cbtn:hover{background:var(--card2);color:var(--accent)}
+  .cbtn.play{width:32px;height:32px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+  .bubble{position:fixed;right:64px;bottom:26px;background:#2b2b2b;color:#fff;font-size:11px;padding:6px 10px;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+  .bubble::after{content:"";position:absolute;right:-5px;top:50%;transform:translateY(-50%) rotate(45deg);width:8px;height:8px;background:#2b2b2b}
+</style>
+</head>
+<body>
+<div class="browser">
+  <div class="tabs">
+    <div class="tab"><i class="fa-solid fa-house"></i>小悟大人的博客</div>
+    <div class="tab" style="opacity:.6"><i class="fa-regular fa-file-lines"></i>博客</div>
+  </div>
+  <div class="addr"><div class="u"><i class="fa-solid fa-lock" style="font-size:9px;margin-right:6px"></i>xiaowu.blog</div></div>
+  <div class="page">
+    <div class="hero">
+      <img class="avatar" src="../img/zainideshenbian.jpg" alt="">
+      <div>
+        <h1>小悟大人</h1>
+        <p>一个平平无奇的博客 · 在这里记录生活与代码</p>
+      </div>
+    </div>
+    <div class="cards">
+      <div class="c"><h3>最近文章</h3><div class="bar w40"></div><div class="bar w80"></div><div class="bar w60"></div><div class="bar w80"></div></div>
+      <div class="c"><h3>我的作品</h3><div class="bar w40"></div><div class="bar w80"></div><div class="bar w60"></div><div class="bar w80"></div></div>
+      <div class="c"><h3>相册</h3><div class="bar w40"></div><div class="bar w80"></div><div class="bar w60"></div><div class="bar w80"></div></div>
+    </div>
+  </div>
+  
+  <div class="orb">
+    <div class="cardB">
+      <div class="top">
+        <img class="cv2" src="../img/zainideshenbian.jpg" alt="">
+        <div class="meta"><div class="t">在你的身边</div><div class="a">正在播放</div></div>
+        <div class="bars"><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="tm"><span>1:24</span><span>3:47</span></div>
+      <div class="track"><div class="fill"></div><div class="knob"></div></div>
+      <div class="foot">
+        <div class="ctrls">
+          <button class="cbtn"><i class="fa-solid fa-backward-step"></i></button>
+          <button class="cbtn play"><i class="fa-solid fa-pause"></i></button>
+          <button class="cbtn"><i class="fa-solid fa-forward-step"></i></button>
+        </div>
+        <div class="ctrls">
+          <button class="cbtn"><i class="fa-solid fa-volume-high"></i></button>
+          <button class="cbtn" title="关闭音乐"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
+    </div>
+    <div class="dock">
+      <span><i class="fa-brands fa-qq"></i></span>
+      <span><i class="fa-regular fa-envelope"></i></span>
+      <div class="orb-ball"><i class="fa-solid fa-music"></i></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
