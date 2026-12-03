@@ -5,10 +5,14 @@
         点击展开成一张小卡片（封面 / 歌名 / 进度 / 上一首 / 暂停 / 下一首 / 音量 / 关闭）。
         拖动进度条可以跳转。
 
-   自动播放（浏览器禁止无手势自动播音，所以只能这样）：
-     localStorage 没有记录 → 不播，球上冒一次「点我听歌」的气泡，之后不再打扰
-     记录为 on            → 页面第一次交互（点击/触摸/按键/滚动）时开始播
-     记录为 off           → 连 <audio> 都不创建，零流量
+    自动播放（浏览器禁止无手势自动播音，所以只能「等用户动手」）：
+     localStorage 记录为 off → 连 <audio> 都不创建，零流量
+     其它情况（新访客 / 记录为 on）
+                            → 进站不播，只在球边冒一次「点我听歌」的气泡；
+                              用户第一次点击/触摸/按键/滚动页面任意处时开始播放。
+     用户按过暂停             → 本次访问内不再自动开播（点球/点顶栏入口仍可手动播）
+     用户按过音量键静音       → 不再自动开声
+     点球 / 点顶栏入口         → 展开卡片；没在放就直接播
 
    跨页续播：整页跳转时把 currentTime 存进 sessionStorage，新页面读回来跳过去再播。
     router.js 的局部换页不销毁播放器，所以同一会话内菜单切换是真正无缝的。
@@ -22,6 +26,7 @@
   var KEY_STATE = 'zhs.music.state';   // 'on' | 'off'
   var KEY_TIME = 'zhs.music.time';
   var KEY_TIP = 'zhs.music.tip';
+  var KEY_PAUSED = 'zhs.music.paused';
 
   var state = 'unknown';
   try { state = localStorage.getItem(KEY_STATE) || 'unknown'; } catch (e) { state = 'unknown'; }
@@ -38,6 +43,10 @@
   var armed = false;       // 是否在等「第一次交互」来自动开播
   var wanted = false;      // 用户希望它响（用来区分主动暂停和加载失败）
   var timeMemorized = false;
+  var muteByUser = false;    // 用户主动按了音量键：不再自动开声
+  // 用户主动按了暂停：之后点页面不再自动开播。存会话级，刷新后也保持
+  var userPaused = false;
+  try { userPaused = sessionStorage.getItem(KEY_PAUSED) === '1'; } catch (e) { userPaused = false; }
 
   function hasTipSeen() {
     try {
@@ -87,7 +96,7 @@
   function build() {
     if (root) return root;
 
-    ball = el('button', 'mo-ball', [icon('fa-solid fa-music')]);
+    ball = el('button', 'mo-ball', [icon('fa-solid fa-music'), el('i', 'mo-ball__mute fa-solid fa-volume-xmark')]);
     ball.type = 'button';
     ball.title = '音乐';
     ball.setAttribute('aria-label', '音乐播放器');
@@ -207,6 +216,11 @@
   }
 
   function paintVolume() {
+    var muted = !!audio && audio.muted;
+    if (root) {
+      root.classList.toggle('is-muted', muted);
+      if (ball) ball.setAttribute('aria-label', muted ? '音乐播放器（静音中）' : '音乐播放器');
+    }
     if (!audio || !els.volIco) return;
     var v = audio.muted ? 0 : audio.volume;
     els.volIco.className = v === 0 ? 'fa-solid fa-volume-xmark'
@@ -217,7 +231,11 @@
     if (!root) return;
     var title = track && track.title ? track.title : '音乐';
     if (els.title) els.title.textContent = title;
-    if (els.sub) els.sub.textContent = state === 'off' ? '已关闭' : '小悟大人的博客';
+    if (els.sub) {
+      if (state === 'off') els.sub.textContent = '已关闭';
+      else if (!audio || audio.paused) els.sub.textContent = userPaused ? '已暂停' : '点任意处播放';
+      else els.sub.textContent = '小悟大人的博客';
+    }
     if (els.cover) {
       if (els.cover.getAttribute('src') !== (track && track.cover || '')) {
         els.cover.src = (track && track.cover) || '';
@@ -300,7 +318,7 @@
     var p = a.play();
     if (!p || typeof p.catch !== 'function') return Promise.resolve();
     return p.catch(function (err) {
-      // 被自动播放策略拦住：退回「等第一次交互」
+      // 被自动播放策略拦住：退回「等下一次交互」
       if (err && err.name === 'NotAllowedError') {
         setPlaying(false);
         wanted = false;
@@ -353,22 +371,36 @@
     if (state === 'off') {
       // 关掉之后球还在，就是给一个反悔的机会：点球 = 重新打开
       state = 'unknown';
+      muteByUser = false;
+      userPaused = false;
       try { localStorage.removeItem(KEY_STATE); } catch (e) { /* 忽略 */ }
       if (root) root.classList.remove('is-off');
       start().then(markOn);
       return;
     }
     setOpen(!open);
-    if (open && state === 'unknown') start().then(markOn);
+    // 点球就是明确的手势：展开时如果还没在放，直接开
+    if (open && audio && audio.paused) {
+      userPaused = false;
+      try { sessionStorage.removeItem(KEY_PAUSED); } catch (e) { /* 忽略 */ }
+      start().then(markOn);
+    }
   }
 
   function togglePlay() {
     if (state === 'off') { state = 'unknown'; }
     if (audio && !audio.paused) {
+      // 用户主动按了暂停：之后点页面不再自动开播
+      userPaused = true;
+      try { sessionStorage.setItem(KEY_PAUSED, '1'); } catch (e) { /* 忽略 */ }
+      releaseGesture();
       stopPlaying();
     } else {
+      userPaused = false;
+      try { sessionStorage.removeItem(KEY_PAUSED); } catch (e) { /* 忽略 */ }
       start().then(markOn);
     }
+    paintMeta();
   }
 
   /** 音量键：静音 / 取消静音（后台没有多曲目，先不做上一个下一个） */
@@ -376,6 +408,8 @@
     var a = ensureAudio();
     if (!a) return;
     a.muted = !a.muted;
+    // 用户自己动的音量键：之后不再自动开声
+    muteByUser = a.muted;
     paintVolume();
   }
 
@@ -476,15 +510,16 @@
     });
   }
 
-  /* ---------------- 「第一次交互」来自动开播 ---------------- */
+  /* ---------------- 「第一次点击页面」开始播放 ---------------- */
 
   var GESTURES = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
 
   function onGesture() {
     if (!armed) return;
     releaseGesture();
-    if (state !== 'on' || !audio || !audio.paused) return;
-    start();
+    if (state === 'off' || userPaused) return;
+    if (audio && !audio.paused) return;
+    start().then(markOn);
   }
 
   function armGesture() {
@@ -540,19 +575,28 @@
 
     root.hidden = false;
 
-    if (state === 'unknown') {
-      // 新访客：不播，只弹一次提示
+    if (state === 'off') {
+      // 用户关掉过：什么都不做
+      return;
+    }
+
+    // 局部换页（router.js）：音频还在放着，什么都不用做
+    if (audio && !audio.paused) {
+      setPlaying(true);
+      return;
+    }
+
+    // 进站不播：先把 <audio> 建好（只 load 元数据，不出声），
+    // 这样用户一点就能立刻播，不用等网络
+    ensureAudio();
+    restoreTime();
+    setPlaying(false);
+    if (userPaused) {
+      // 用户主动暂停过：这一趟就不再挂自动开播
+      releaseGesture();
+    } else {
+      armGesture();
       if (!hasTipSeen()) showTip();
-    } else if (state === 'on') {
-      // 老访客：等第一次交互再播；局部换页时音频还在放，就不用管
-      ensureAudio();
-      restoreTime();
-      if (audio && !audio.paused) {
-        setPlaying(true);
-      } else {
-        setPlaying(false);
-        armGesture();
-      }
     }
   }
 

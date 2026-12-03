@@ -2299,6 +2299,28 @@ body.dark-mode .social-dock__item:hover {
   pointer-events: none;
 }
 
+/* 静音角标：进站是静音自动播的，得让访客知道「有声音，等你点一下」 */
+.mo-ball__mute {
+  display: none;
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: var(--ui-card);
+  color: var(--ui-accent);
+  font-size: 9px;
+  line-height: 19px;
+  text-align: center;
+  border: 1.5px solid var(--ui-card-2);
+  box-shadow: 0 1px 5px rgba(0, 0, 0, .3);
+  pointer-events: none;
+}
+
+.mo-orb.is-muted .mo-ball__mute { display: block; }
+.mo-orb.is-off .mo-ball__mute { display: none; }
+
 /* 内圈虚线：一直在慢转，表示「有音乐在」 */
 .mo-ball::after {
   content: "";
