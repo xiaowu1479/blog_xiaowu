@@ -2264,6 +2264,10 @@ body.dark-mode .social-dock__item:hover {
   align-items: flex-end;
   gap: 10px;
   translate: none;
+  /* 容器是个透明的大矩形，会盖住右边那列社交图标。
+     这里放行点击，只有球和展开后的卡片接收鼠标 */
+  pointer-events: none;
+  isolation: isolate;
 }
 
 /* 歌名 / 提示这类长文本换行时不要把球挤歪 */
@@ -2281,6 +2285,8 @@ body.dark-mode .social-dock__item:hover {
   display: grid;
   place-items: center;
   cursor: pointer;
+  /* 容器已经放行点击，球自己和卡片要把点击收回来 */
+  pointer-events: auto;
   color: #fff;
   font-size: 15px;
   background: linear-gradient(135deg, var(--ui-accent), var(--ui-accent-2));
