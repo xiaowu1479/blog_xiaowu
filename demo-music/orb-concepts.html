@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>右下角音乐球 · 视觉方案</title>
+<style>
+  :root{
+    --text:#141414;
+    --muted:rgba(0,0,0,.5);
+    --accent:#749efc;
+    --accent-2:#a78bfa;
+    --glass:rgba(255,255,255,.78);
+    --line:rgba(0,0,0,.08);
+    --shadow:0 6px 20px rgba(17,24,39,.07);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:#eef1f6;
+    color:var(--text);
+    -webkit-font-smoothing:antialiased;
+    padding:34px 28px 46px;
+  }
+  .head{max-width:1180px;margin:0 auto 22px}
+  .eyebrow{font-size:11px;letter-spacing:.18em;color:#7b87a3;font-weight:600}
+  h1{font-size:26px;margin:8px 0 8px;letter-spacing:-.01em}
+  .head p{margin:0;font-size:13px;line-height:1.7;color:var(--muted);max-width:780px}
+  .legend{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .legend span{font-size:11px;padding:4px 10px;border-radius:99px;background:#fff;border:1px solid rgba(0,0,0,.06);color:#5f6b83}
+  .grid{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .concept{background:rgba(255,255,255,.74);border:1px solid rgba(0,0,0,.06);border-radius:18px;padding:16px;box-shadow:0 10px 30px rgba(17,24,39,.05);backdrop-filter:blur(10px)}
+  .concept h2{font-size:15px;margin:8px 0 4px;display:flex;align-items:center;gap:8px}
+  .concept p{margin:0;font-size:12px;line-height:1.65;color:var(--muted)}
+  .badge{display:inline-flex;align-items:center;font-size:10px;font-weight:700;letter-spacing:.08em;color:#6d7da0;background:#eef2fb;border-radius:99px;padding:3px 9px}
+  .tags{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+  .tags span{font-size:10px;color:#7a6fb0;background:#f3efff;border:1px solid #e7e0ff;padding:2px 8px;border-radius:99px}
+  .tags span.hot{color:#3d6fd8;background:#eaf1ff;border-color:#d8e4ff}
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .tile{position:relative;height:158px;border-radius:14px;overflow:hidden;padding:12px;display:flex;align-items:flex-end;justify-content:flex-end}
+  .tile::before,.tile::after{content:"";position:absolute;border-radius:50%;filter:blur(26px);pointer-events:none}
+  .tile.light{background:linear-gradient(155deg,#e8eefb 0%,#faf8f4 52%,#e9e2f4 100%)}
+  .tile.light::before{width:120px;height:120px;left:-30px;top:-40px;background:rgba(116,158,252,.28)}
+  .tile.light::after{width:100px;height:100px;right:-24px;bottom:-30px;background:rgba(167,139,250,.24)}
+  .tile.dark{background:linear-gradient(155deg,#1c2740 0%,#0f172a 100%)}
+  .tile.dark::before{width:120px;height:120px;left:-30px;top:-40px;background:rgba(116,158,252,.30)}
+  .tile.dark::after{width:100px;height:100px;right:-24px;bottom:-30px;background:rgba(167,139,250,.26)}
+  .tile.dark,.state.dark{
+    --glass:rgba(36,48,68,.82);
+    --line:rgba(255,255,255,.10);
+    --shadow:0 6px 18px rgba(0,0,0,.38);
+    --accent:#8fb3ff;
+    --accent-2:#b9a4ff;
+  }
+  .tile .label{
+    position:absolute;left:10px;top:9px;z-index:2;
+    font-size:9.5px;letter-spacing:.08em;
+    color:rgba(0,0,0,.42);
+  }
+  .tile.dark .label{color:rgba(255,255,255,.5)}
+  .dock{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:5px}
+  .dock .di{
+    width:22px;height:22px;border-radius:50%;
+    display:grid;place-items:center;
+    background:var(--glass);
+    border:1px solid var(--line);
+    box-shadow:var(--shadow);
+    color:rgba(0,0,0,.4);
+  }
+  .tile.dark .di{color:rgba(255,255,255,.62)}
+  .dock .di svg{width:10px;height:10px}
+
+  /* 共用球体 */
+  .ball{
+    position:relative;
+    display:grid;
+    place-items:center;
+    padding:0;
+    border:1px solid var(--line);
+    background:var(--glass);
+    box-shadow:var(--shadow);
+    cursor:pointer;
+    color:var(--accent);
+    transition:transform .18s ease,box-shadow .18s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .ball:hover{transform:translateY(-2px)}
+  .ball:active{transform:scale(.95)}
+  .ball svg{display:block}
+
+  /* ── A 玻璃唱片 ───────────────────────────────── */
+  .ball.bA,.ball.bB,.ball.bE{width:46px;height:46px;border-radius:50%}
+  .bA .vinyl{position:relative;width:32px;height:32px;border-radius:50%;box-shadow:0 2px 8px rgba(17,24,39,.22)}
+  .bA .grooves{
+    position:absolute;inset:0;border-radius:50%;
+    background:
+      repeating-radial-gradient(circle at 50% 50%, rgba(255,255,255,.20) 0 1px, rgba(255,255,255,0) 1px 3px),
+      conic-gradient(from 200deg,#6d9bff,#a78bfa 35%,#8ec5ff 65%,#6d9bff);
+    animation:spin 7s linear infinite;
+  }
+  .bA .label{
+    position:absolute;left:50%;top:50%;
+    width:14px;height:14px;margin:-7px 0 0 -7px;
+    border-radius:50%;
+    background:#fff;
+    display:grid;place-items:center;
+    color:var(--accent);
+    box-shadow:0 0 0 1.5px rgba(255,255,255,.55);
+  }
+  .bA .label svg{width:8px;height:8px}
+  .bA.playing .grooves{animation-duration:2.6s}
+  .bA.playing{box-shadow:0 0 0 4px rgba(116,158,252,.13),0 10px 24px rgba(116,158,252,.34)}
+  .bA.playing::after{
+    content:"";position:absolute;inset:-5px;border-radius:50%;
+    border:1.5px solid rgba(116,158,252,.42);
+    animation:pulse 2s ease-out infinite;pointer-events:none;
+  }
+
+  /* ── B 柔光渐变球 ─────────────────────────────── */
+  .ball.bB{
+    border:0;
+    background:
+      radial-gradient(120% 120% at 30% 22%, rgba(255,255,255,.62), rgba(255,255,255,0) 44%),
+      linear-gradient(135deg,#7aa2ff,#a78bfa);
+    color:#fff;
+    box-shadow:0 8px 22px rgba(116,158,252,.42),inset 0 1px 0 rgba(255,255,255,.5);
+  }
+  .bB::after{
+    content:"";position:absolute;inset:5px;border-radius:50%;
+    border:1px solid rgba(255,255,255,.35);pointer-events:none;
+  }
+  .bB .note{width:18px;height:18px}
+  .bB .eq3{display:none;align-items:flex-end;gap:2.5px;height:17px}
+  .bB .eq3 i{width:3px;border-radius:2px;background:#fff;animation:eq 1s ease-in-out infinite}
+  .bB .eq3 i:nth-child(1){height:8px;animation-delay:-.25s}
+  .bB .eq3 i:nth-child(2){height:16px}
+  .bB .eq3 i:nth-child(3){height:11px;animation-delay:-.5s}
+  .bB.playing .note{display:none}
+  .bB.playing .eq3{display:flex}
+  .bB.playing::before{
+    content:"";position:absolute;inset:-5px;border-radius:50%;
+    border:1.5px solid rgba(167,139,250,.5);
+    animation:pulse 2.2s ease-out infinite;pointer-events:none;
+  }
+
+  /* ── C 声波胶囊 ───────────────────────────────── */
+  .ball.bC{
+    width:66px;height:38px;border-radius:99px;
+    display:flex;align-items:center;gap:8px;
+    padding:0 11px 0 6px;
+  }
+  .bC .disc{
+    width:26px;height:26px;flex:0 0 auto;border-radius:50%;
+    background:linear-gradient(135deg,#749efc,#a78bfa);
+    display:grid;place-items:center;color:#fff;
+    box-shadow:0 2px 7px rgba(116,158,252,.45);
+  }
+  .bC .disc svg{width:12px;height:12px}
+  .bC .eq4{display:flex;align-items:flex-end;gap:2.5px;height:15px}
+  .bC .eq4 i{width:2.5px;border-radius:2px;background:var(--accent);opacity:.5;transform:scaleY(.5)}
+  .bC .eq4 i:nth-child(1){height:6px}
+  .bC .eq4 i:nth-child(2){height:15px}
+  .bC .eq4 i:nth-child(3){height:9px}
+  .bC .eq4 i:nth-child(4){height:12px}
+  .bC.playing .eq4 i{opacity:1;animation:eq 1s ease-in-out infinite}
+  .bC.playing .eq4 i:nth-child(2){animation-delay:-.3s}
+  .bC.playing .eq4 i:nth-child(3){animation-delay:-.55s}
+  .bC.playing .eq4 i:nth-child(4){animation-delay:-.2s}
+  .bC.playing{box-shadow:0 0 0 4px rgba(116,158,252,.11),var(--shadow)}
+
+  /* ── D 唱片方糖 ───────────────────────────────── */
+  .ball.bD{
+    width:44px;height:44px;border-radius:14px;border:0;overflow:hidden;
+    background:linear-gradient(150deg,#7aa2ff,#a78bfa);
+    color:#fff;
+    box-shadow:0 8px 20px rgba(116,158,252,.42),inset 0 1px 0 rgba(255,255,255,.42);
+  }
+  .bD .note{width:18px;height:18px;position:relative;z-index:1}
+  .bD::after{
+    content:"";position:absolute;inset:0;border-radius:inherit;
+    background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0) 48%);
+    pointer-events:none;
+  }
+  .bD.playing{box-shadow:0 0 0 4px rgba(167,139,250,.15),0 10px 24px rgba(116,158,252,.4)}
+  .bD.playing::before{
+    content:"";position:absolute;inset:-5px;border-radius:18px;
+    border:1.5px solid rgba(167,139,250,.45);
+    animation:pulse 2s ease-out infinite;pointer-events:none;
+  }
+
+  /* ── E 律动光环 ───────────────────────────────── */
+  .ball.bE{border:0;background:var(--glass);box-shadow:var(--shadow)}
+  .bE::before{
+    content:"";position:absolute;inset:-3px;border-radius:50%;
+    padding:1.5px;
+    background:conic-gradient(from 0deg,#749efc,#a78bfa 38%,rgba(167,139,250,0) 60%,rgba(117,158,252,.95));
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;
+    mask-composite:exclude;
+    animation:spin 8s linear infinite;
+  }
+  .bE .note{width:18px;height:18px;color:var(--accent)}
+  .bE.playing::before{animation-duration:2.4s;filter:drop-shadow(0 0 4px rgba(116,158,252,.55))}
+  .bE.playing{box-shadow:0 0 18px rgba(116,158,252,.25),var(--shadow)}
+
+  /* 状态小条 */
+  .states{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+  .state{
+    position:relative;height:68px;border-radius:10px;
+    display:grid;place-items:center;overflow:hidden;
+  }
+  .state.light{background:linear-gradient(155deg,#eaf0fb,#f8f6f2)}
+  .state.dark{background:linear-gradient(155deg,#1c2740,#0f172a)}
+  .state small{
+    position:absolute;left:6px;top:5px;
+    font-size:8.5px;letter-spacing:.04em;
+    color:rgba(0,0,0,.4);
+  }
+  .state.dark small{color:rgba(255,255,255,.45)}
+  .state .ball{transform:scale(.92)}
+
+  .foot{max-width:1180px;margin:18px auto 0;font-size:11.5px;line-height:1.7;color:#7b87a3}
+  .foot b{color:#5f6b83}
+
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes eq{0%,100%{transform:scaleY(.45)}50%{transform:scaleY(1)}}
+  @keyframes pulse{0%{transform:scale(.92);opacity:.9}100%{transform:scale(1.32);opacity:0}}
+
+  @media (max-width:860px){
+    body{padding:22px 16px 34px}
+    .grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<div class="head">
+  <div class="eyebrow">MUSIC ORB · 视觉方案</div>
+  <h1>右下角音乐球，五个方向</h1>
+  <p>全部按站点现有设计令牌绘制：玻璃拟态、蓝紫渐变、深浅色自动跟随。每个方案都放在真实社交图标竖排旁边做对比，小条里是 46px 实际尺寸的待播 / 播放两种状态。</p>
+  <div class="legend">
+    <span>点击任意球可切换播放态</span>
+    <span>播放态才有动效</span>
+    <span>尺寸与现有播放卡片兼容</span>
+  </div>
+</div>
+
+<main class="grid">
+
+  <!-- A -->
+  <article class="concept">
+    <span class="badge">方案 A</span>
+    <h2>玻璃唱片</h2>
+    <p>和右下角社交图标同款的磨砂玻璃壳，里层是一枚会缓慢旋转的渐变唱片。播放时唱片加速、外圈泛起呼吸光。</p>
+    <div class="tags"><span class="hot">最协调</span><span>唱片隐喻</span><span>与社交图标同族</span></div>
+    <div class="tiles">
+      <div class="tile light">
+        <span class="label">浅色 · 播放中</span>
+        <div class="dock">
+          <span class="di"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg></span>
+          <span class="di"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 8v8"/><path d="M8 8v8"/></svg></span>
+          <button class="ball bA playing" aria-label="玻璃唱片">
+            <span class="vinyl">
+              <span class="grooves"></span>
+              <span class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
+            </span>
+          </button>
+        </div>
+      </div>
+      <div class="tile dark">
+        <span class="label">深色 · 待播</span>
+        <div class="dock">
+          <span class="di"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg></span>
+          <span class="di"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 8v8"/><path d="M8 8v8"/></svg></span>
+          <button class="ball bA" aria-label="玻璃唱片">
+            <span class="vinyl">
+              <span class="grooves"></span>
+              <span class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="states">
+      <div class="state light"><small>浅·待播</small><button class="ball bA"><span class="vinyl"><span class="grooves"></span><span class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span></span></button></div>
+      <div class="state light"><small>浅·播放</small><button class="ball bA playing"><span class="vinyl"><span class="grooves"></span><span class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span></span></button></div>
+      <div class="state dark"><small>深·待播</small><button class="ball bA"><span class="vinyl"><span class="grooves"></span><span class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span></span></button></div>
+      <div class="state dark"><small>深·播放</small><button class="ball bA playing"><span class="vinyl"><span class="grooves"></span><span class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span></span></button></div>
+    </div>
+  </article>
+
+  <!-- B -->
+  <article class="concept">
+    <span class="badge">方案 B</span>
+    <h2>柔光渐变球</h2>
+    <p>保留现在的渐变球底色，拿掉虚线内圈，改成更干净的柔光高光。待播是音符，播放时音符变成三根跳动的音柱。</p>
+    <div class="tags"><span class="hot">改动最小</span><span>克制的渐变</span><span>音柱直给</span></div>
+    <div class="tiles">
+      <div class="tile light">
+        <span class="label">浅色 · 播放中</span>
+        <div class="dock">
+          <span class="di"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg></span>
+          <span class="di"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 8v8"/><path d="M8 8v8"/></svg></span>
+          <button class="ball bB playing" aria-label="柔光渐变球">
+            <svg class="note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            <span class="eq3"><i></i><i></i><i></i></span>
+          </button>
+        </div>
+      </div>
+      <div class="tile dark">
+        <span class="label">深色 · 待播</span>
+        <div class="dock">
+          <span class="di"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg></span>
+          <span class="di"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 8v8"/><path d="M8 8v8"/></svg></span>
+          <button class="ball bB" aria-label="柔光渐变球">
+            <svg class="note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            <span class="eq3"><i></i><i></i><i></i></span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="states">
+      <div class="state light"><small>浅·待播</small><button class="ball bB"><svg class="note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span class="eq3"><i></i><i></i><i></i></span></button></div>
+      <div class="state light"><small>浅·播放</small><button class="ball bB playing"><svg class="note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span class="eq3"><i></i><i></i><i></i></span></button></div>
+      <div class="state dark"><small>深·待播</small><button class="ball bB"><svg class="note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span class="eq3"><i></i><i></i><i></i></span></button></div>
+      <div class="state dark"><small>深·播放</small><button class="ball bB playing"><svg class="note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span class="eq3"><i></i><i></i><i></i></span></button></div>
+    </div>
+  </article>
+
+  <!-- C -->
+  <article class="concept">
+    <span class="badge">方案 C</span>
+    <h2>声波胶囊</h2>
+    <p>收起态不再是一颗圆球，而是一枚小胶囊：左边唱片徽标，右边四根音柱。播放中音柱跳动，信息量比纯图标多一点。</p>
+    <div class="tags"><span>辨识度高</span><span>适合桌面端</span><span>移动端可缩回圆形</span></div>
+    <div class="tiles">
+      <div class="tile light">
+        <span class="label">浅色 · 播放中</span>
+        <div class="dock">
+          <span class="di"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg></span>
+          <span class="di"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 8v8"/><path d="M8 8v8"/></svg></span>
+          <button class="ball bC playing" aria-label="声波胶囊">
+            <span class="disc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
+            <span class="eq4"><i></i><i></i><i></i><i></i></span>
+          </button>
+        </div>
+      </div>
+      <div class="tile dark">
+        <span class="label">深色 · 待播</span>
+        <div class="dock">
+          <span class="di"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg></span>
+          <span class="di"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 8v8"/><path d="M8 8v8"/></svg></span>
+          <button class="ball bC" aria-label="声波胶囊">
+            <span class="disc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
+            <span class="eq4"><i></i><i></i><i></i><i></i></span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="states">
+      <div class="state light"><small>浅·待播</small><button class="ball bC"><span class="disc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span><span class="eq4"><i></i><i></i><i></i><i></i></span></button></div>
+      <div class="state light"><small>浅·播放</small><button class="ball bC playing"><span class="disc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span><span class="eq4"><i></i><i></i><i></i><i></i></span></button></div>
+      <div class="state dark"><small>深·待播</small><button class="ball bC"><span class="disc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span><span class="eq4"><i></i><i></i><i></i><i></i></span></button></div>
+      <div class="state dark"><small>深·播放</small><button class="ball bC playing"><span class="disc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span><span class="eq4"><i></i><i></i><i></i><i></i></span></button></div>
+    </div>
+  </article>
+
+  <!-- D -->
+  <article class="concept">
+    <span class="badge">方案 D</span>
+    <h2>唱片方糖</h2>
+    <p>给圆形队列里加一枚圆角方块：渐变底 + 白色音符 + 顶部高光，像手机上的 App 图标。和下方的圆形社交图标形成一点节奏差。</p>
+    <div class="tags"><span>更有 App 感</span><span>方块跳出圆形队列</span><span>渐变更实</span></div>
+    <div class="tiles">
+      <div class="tile light">
+        <span class="label">浅色 · 播放中</span>
+        <div class="dock">
+          <span class="di"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg></span>
+          <span class="di"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 8v8"/><path d="M8 8v8"/></svg></span>
+          <button class="ball bD playing" aria-label="唱片方糖">
+            <svg class="note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="tile dark">
+        <span class="label">深色 · 待播</span>
+        <div class="dock">
+          <span class="di"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg></span>
+          <span class="di"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 8v8"/><path d="M8 8v8"/></svg></span>
+          <button class="ball bD" aria-label="唱片方糖">
+            <svg class="note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="states">
+      <div class="state light"><small>浅·待播</small><button class="ball bD"><svg class="note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></button></div>
+      <div class="state light"><small>浅·播放</small><button class="ball bD playing"><svg class="note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></button></div>
+      <div class="state dark"><small>深·待播</small><button class="ball bD"><svg class="note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></button></div>
+      <div class="state dark"><small>深·播放</small><button class="ball bD playing"><svg class="note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></button></div>
+    </div>
+  </article>
+
+  <!-- E -->
+  <article class="concept">
+    <span class="badge">方案 E</span>
+    <h2>律动光环</h2>
+    <p>磨砂玻璃球外套一圈蓝紫渐变光环，光环缓慢转圈。播放时转速加快、泛起柔光。最轻、最安静的一版。</p>
+    <div class="tags"><span class="hot">最精致</span><span>光环即状态</span><span>和整体气质一致</span></div>
+    <div class="tiles">
+      <div class="tile light">
+        <span class="label">浅色 · 播放中</span>
+        <div class="dock">
+          <span class="di"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg></span>
+          <span class="di"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 8v8"/><path d="M8 8v8"/></svg></span>
+          <button class="ball bE playing" aria-label="律动光环">
+            <svg class="note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="tile dark">
+        <span class="label">深色 · 待播</span>
+        <div class="dock">
+          <span class="di"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg></span>
+          <span class="di"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 8v8"/><path d="M8 8v8"/></svg></span>
+          <button class="ball bE" aria-label="律动光环">
+            <svg class="note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="states">
+      <div class="state light"><small>浅·待播</small><button class="ball bE"><svg class="note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></button></div>
+      <div class="state light"><small>浅·播放</small><button class="ball bE playing"><svg class="note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></button></div>
+      <div class="state dark"><small>深·待播</small><button class="ball bE"><svg class="note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></button></div>
+      <div class="state dark"><small>深·播放</small><button class="ball bE playing"><svg class="note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></button></div>
+    </div>
+  </article>
+
+</main>
+
+<p class="foot"><b>说明：</b>五个方案都只改「收起态的球」，点开后的播放卡片沿用现有样式；静音角标、关闭态、会话续播等逻辑不动。移动端统一按 38px 等比缩小。</p>
+
+<script>
+  document.querySelectorAll('.ball').forEach(function (b) {
+    b.addEventListener('click', function (e) {
+      e.stopPropagation();
+      b.classList.toggle('playing');
+    });
+  });
+</script>
+
+</body>
+</html>
