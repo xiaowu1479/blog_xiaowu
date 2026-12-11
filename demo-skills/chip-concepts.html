@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>技能标签 · 立体感方案对比</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    background: radial-gradient(1200px 600px at 20% -10%, #1c2740 0%, #10151f 55%) fixed, #10151f;
+    color: #e5eaf3;
+    padding: 40px 28px 60px;
+  }
+  .board { max-width: 1060px; margin: 0 auto; }
+  .board__head { margin-bottom: 30px; }
+  .board__head h1 { font-size: 24px; letter-spacing: 1px; }
+  .board__head h1 em {
+    font-style: normal;
+    background: linear-gradient(90deg, #749efc, #a78bfa);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .board__head p { margin-top: 8px; font-size: 13px; color: rgba(229,234,243,.55); }
+  .board__head .hint { color: #8fb3ff; }
+
+  .opt { margin-bottom: 26px; border: 1px solid rgba(255,255,255,.08); border-radius: 16px;
+         background: rgba(255,255,255,.03); overflow: hidden; }
+  .opt__meta { display: flex; align-items: baseline; gap: 12px; padding: 16px 20px 12px; flex-wrap: wrap; }
+  .opt__key {
+    flex: 0 0 auto; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center;
+    font-size: 13px; font-weight: 700; color: #fff;
+    background: linear-gradient(135deg, #749efc, #a78bfa);
+    box-shadow: 0 2px 8px rgba(116,158,252,.4);
+  }
+  .opt__name { font-size: 16px; font-weight: 700; }
+  .opt__desc { font-size: 12px; color: rgba(229,234,243,.5); }
+  .opt__panels { display: grid; grid-template-columns: 1fr 1fr; }
+  @media (max-width: 760px) { .opt__panels { grid-template-columns: 1fr; } }
+
+  .panel { padding: 22px 20px 26px; position: relative; }
+  .panel__tag { position: absolute; top: 10px; right: 14px; font-size: 11px; letter-spacing: 2px; opacity: .45; }
+  .panel--light { background: #f3f5fa; color: #1f2937;
+    --p-text: #1f2937; --p-muted: rgba(0,0,0,.45); --p-line: rgba(0,0,0,.10); --p-bg: #eef1f7;
+    --a-top: #ffffff; --a-bot: #eceff6; --a-edge: rgba(255,255,255,.95); --a-inlo: rgba(17,24,39,.06);
+    --a-sh: rgba(17,24,39,.13); --a-border: rgba(17,24,39,.07);
+    --kb-hi: rgba(255,255,255,.75); --kb-mix: #ffffff; --kb-mix2: #eef1f7; --kb-edge-mix: #9aa3b5;
+    --c-top: #ffffff; --c-bot: #f0f2f8; --c-hi: rgba(255,255,255,.5);
+    --d-sh1: rgba(163,177,198,.6); --d-sh2: rgba(255,255,255,.95);
+  }
+  .panel--dark { background: #1b2434; color: #e5eaf3;
+    --p-text: #e5eaf3; --p-muted: rgba(255,255,255,.5); --p-line: rgba(255,255,255,.12); --p-bg: #243044;
+    --a-top: #2e3c56; --a-bot: #222e44; --a-edge: rgba(255,255,255,.15); --a-inlo: rgba(0,0,0,.32);
+    --a-sh: rgba(0,0,0,.42); --a-border: rgba(255,255,255,.10);
+    --kb-hi: rgba(255,255,255,.16); --kb-mix: #2b3850; --kb-mix2: #222e44; --kb-edge-mix: #0b1120;
+    --c-top: #2a3850; --c-bot: #202c42; --c-hi: rgba(255,255,255,.14);
+    --d-sh1: rgba(8,12,22,.65); --d-sh2: rgba(72,90,124,.28);
+  }
+  .panel--light .panel__tag { color: #1f2937; }
+  .panel--dark .panel__tag { color: #e5eaf3; }
+
+  .status { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--p-muted); margin-bottom: 12px; }
+  .status i { color: #1de189; font-size: 8px; }
+
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  /* ---------- 通用芯片骨架 ---------- */
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    height: 26px; padding: 0 10px; border-radius: 8px;
+    font-size: 12px; font-weight: 600; color: var(--p-text);
+    background: var(--p-bg); border: 1px solid var(--p-line);
+    cursor: pointer; user-select: none; white-space: nowrap;
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .chip i { font-size: 11px; color: var(--sc); }
+
+  /* ---------- 当前样式（对照） ---------- */
+  .chip--now { height: 25px; border-radius: 6px; background: transparent; font-weight: 400; }
+
+  /* ---------- A 浮雕玻璃 ---------- */
+  .chip--a {
+    background: linear-gradient(180deg, var(--a-top), var(--a-bot));
+    border: 1px solid var(--a-border);
+    box-shadow: inset 0 1px 0 var(--a-edge), inset 0 -1px 0 var(--a-inlo), 0 2px 5px var(--a-sh);
+  }
+  .chip--a:hover { transform: translateY(-1px);
+    box-shadow: inset 0 1px 0 var(--a-edge), inset 0 -1px 0 var(--a-inlo), 0 5px 12px var(--a-sh); }
+  .chip--a.pressed, .chip--a:active { transform: translateY(0);
+    box-shadow: inset 0 1px 0 var(--a-edge), inset 0 2px 4px var(--a-inlo), 0 1px 2px var(--a-sh); }
+
+  /* ---------- B 彩色键帽 ---------- */
+  .chip--b {
+    background: linear-gradient(180deg,
+      color-mix(in srgb, var(--sc) 14%, var(--kb-mix)),
+      color-mix(in srgb, var(--sc) 26%, var(--kb-mix2)));
+    border: 1px solid color-mix(in srgb, var(--sc) 32%, transparent);
+    box-shadow: 0 3px 0 color-mix(in srgb, var(--sc) 48%, var(--kb-edge-mix)),
+                0 6px 10px var(--a-sh), inset 0 1px 0 var(--kb-hi);
+  }
+  .chip--b:hover { transform: translateY(-1px);
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--sc) 48%, var(--kb-edge-mix)),
+                0 8px 14px var(--a-sh), inset 0 1px 0 var(--kb-hi); }
+  .chip--b.pressed, .chip--b:active { transform: translateY(3px);
+    box-shadow: 0 0 0 color-mix(in srgb, var(--sc) 48%, var(--kb-edge-mix)),
+                0 2px 4px var(--a-sh), inset 0 1px 0 var(--kb-hi); }
+
+  /* ---------- C 霓虹厚片 ---------- */
+  .chip--c {
+    background: linear-gradient(180deg,
+      color-mix(in srgb, var(--sc) 12%, var(--c-top)),
+      color-mix(in srgb, var(--sc) 6%, var(--c-bot)));
+    border: 1px solid color-mix(in srgb, var(--sc) 45%, transparent);
+    box-shadow: inset 0 1px 0 var(--c-hi),
+                0 0 12px color-mix(in srgb, var(--sc) 30%, transparent),
+                0 2px 6px var(--a-sh);
+  }
+  .chip--c:hover { transform: translateY(-1px);
+    box-shadow: inset 0 1px 0 var(--c-hi),
+                0 0 20px color-mix(in srgb, var(--sc) 48%, transparent),
+                0 5px 12px var(--a-sh); }
+  .chip--c.pressed, .chip--c:active { transform: translateY(0);
+    box-shadow: inset 0 2px 5px rgba(0,0,0,.18),
+                0 0 8px color-mix(in srgb, var(--sc) 25%, transparent); }
+
+  /* ---------- D 新拟物 ---------- */
+  .chip--d {
+    background: var(--p-bg); border: 0; border-radius: 9px;
+    box-shadow: 4px 4px 8px var(--d-sh1), -4px -4px 8px var(--d-sh2);
+  }
+  .chip--d:hover { transform: translateY(-1px);
+    box-shadow: 5px 6px 12px var(--d-sh1), -4px -4px 8px var(--d-sh2); }
+  .chip--d.pressed, .chip--d:active { transform: translateY(0);
+    box-shadow: inset 3px 3px 6px var(--d-sh1), inset -3px -3px 6px var(--d-sh2); }
+
+  /* ---------- E 渐变徽章 ---------- */
+  .chip--e {
+    color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.35);
+    background: linear-gradient(165deg,
+      color-mix(in srgb, var(--sc) 82%, #ffffff) 0%,
+      var(--sc) 48%,
+      color-mix(in srgb, var(--sc) 68%, #000000) 100%);
+    border: 1px solid color-mix(in srgb, var(--sc) 55%, #ffffff);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 -1px 0 rgba(0,0,0,.18),
+                0 3px 8px color-mix(in srgb, var(--sc) 40%, transparent);
+  }
+  .chip--e i { color: #fff; }
+  .chip--e:hover { transform: translateY(-1px);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 -1px 0 rgba(0,0,0,.18),
+                0 6px 16px color-mix(in srgb, var(--sc) 52%, transparent); }
+  .chip--e.pressed, .chip--e:active { transform: translateY(1px);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.4), inset 0 2px 4px rgba(0,0,0,.2),
+                0 1px 3px color-mix(in srgb, var(--sc) 35%, transparent); }
+</style>
+</head>
+<body>
+<div class="board">
+  <div class="board__head">
+    <h1>技能标签 · <em>立体感方案</em></h1>
+    <p>四个标签沿用后台配置的真实颜色（CSS 红 / Java 绿 / JS 蓝 / Android 橙）。<span class="hint">悬停看浮起，点击看按压（再点一次松开）。</span></p>
+  </div>
+
+  <!-- 当前样式对照 -->
+  <div class="opt">
+    <div class="opt__meta">
+      <span class="opt__key" style="background:linear-gradient(135deg,#5b6b85,#3d4a61);box-shadow:none">今</span>
+      <span class="opt__name">当前样式</span>
+      <span class="opt__desc">纯平面描边，无底色无阴影 —— 作为对照</span>
+    </div>
+    <div class="opt__panels">
+      <div class="panel panel--light"><span class="panel__tag">亮色</span>
+        <div class="status"><i class="fa-solid fa-circle"></i>iPhone 在线 😊</div>
+        <div class="row">
+          <span class="chip chip--now" style="--sc:#f70808"><i class="fa-solid fa-circle-check"></i>CSS</span>
+          <span class="chip chip--now" style="--sc:#63e6be"><i class="fa-solid fa-circle-check"></i>Java</span>
+          <span class="chip chip--now" style="--sc:#74C0FC"><i class="fa-solid fa-circle-check"></i>JS</span>
+          <span class="chip chip--now" style="--sc:#ea875e"><i class="fa-solid fa-circle-check"></i>Android</span>
+        </div>
+      </div>
+      <div class="panel panel--dark"><span class="panel__tag">暗色</span>
+        <div class="status"><i class="fa-solid fa-circle"></i>iPhone 在线 😊</div>
+        <div class="row">
+          <span class="chip chip--now" style="--sc:#f70808"><i class="fa-solid fa-circle-check"></i>CSS</span>
+          <span class="chip chip--now" style="--sc:#63e6be"><i class="fa-solid fa-circle-check"></i>Java</span>
+          <span class="chip chip--now" style="--sc:#74C0FC"><i class="fa-solid fa-circle-check"></i>JS</span>
+          <span class="chip chip--now" style="--sc:#ea875e"><i class="fa-solid fa-circle-check"></i>Android</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- A -->
+  <div class="opt">
+    <div class="opt__meta">
+      <span class="opt__key">A</span>
+      <span class="opt__name">浮雕玻璃</span>
+      <span class="opt__desc">上亮下暗的渐变 + 顶部内高光 + 柔和投影，像一块微微凸起的磨砂玻璃。最贴合全站玻璃拟态语言，改动最克制。</span>
+    </div>
+    <div class="opt__panels">
+      <div class="panel panel--light"><span class="panel__tag">亮色</span>
+        <div class="status"><i class="fa-solid fa-circle"></i>iPhone 在线 😊</div>
+        <div class="row">
+          <span class="chip chip--a" style="--sc:#f70808"><i class="fa-solid fa-circle-check"></i>CSS</span>
+          <span class="chip chip--a" style="--sc:#63e6be"><i class="fa-solid fa-circle-check"></i>Java</span>
+          <span class="chip chip--a" style="--sc:#74C0FC"><i class="fa-solid fa-circle-check"></i>JS</span>
+          <span class="chip chip--a" style="--sc:#ea875e"><i class="fa-solid fa-circle-check"></i>Android</span>
+        </div>
+      </div>
+      <div class="panel panel--dark"><span class="panel__tag">暗色</span>
+        <div class="status"><i class="fa-solid fa-circle"></i>iPhone 在线 😊</div>
+        <div class="row">
+          <span class="chip chip--a" style="--sc:#f70808"><i class="fa-solid fa-circle-check"></i>CSS</span>
+          <span class="chip chip--a" style="--sc:#63e6be"><i class="fa-solid fa-circle-check"></i>Java</span>
+          <span class="chip chip--a" style="--sc:#74C0FC"><i class="fa-solid fa-circle-check"></i>JS</span>
+          <span class="chip chip--a" style="--sc:#ea875e"><i class="fa-solid fa-circle-check"></i>Android</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- B -->
+  <div class="opt">
+    <div class="opt__meta">
+      <span class="opt__key">B</span>
+      <span class="opt__name">彩色键帽</span>
+      <span class="opt__desc">每个标签按自己的颜色染出浅底色，底部一条 3px 深色“键沿”，按下时整颗下沉 —— 机械键盘手感，立体感最强、最好玩。</span>
+    </div>
+    <div class="opt__panels">
+      <div class="panel panel--light"><span class="panel__tag">亮色</span>
+        <div class="status"><i class="fa-solid fa-circle"></i>iPhone 在线 😊</div>
+        <div class="row">
+          <span class="chip chip--b" style="--sc:#f70808"><i class="fa-solid fa-circle-check"></i>CSS</span>
+          <span class="chip chip--b" style="--sc:#63e6be"><i class="fa-solid fa-circle-check"></i>Java</span>
+          <span class="chip chip--b" style="--sc:#74C0FC"><i class="fa-solid fa-circle-check"></i>JS</span>
+          <span class="chip chip--b" style="--sc:#ea875e"><i class="fa-solid fa-circle-check"></i>Android</span>
+        </div>
+      </div>
+      <div class="panel panel--dark"><span class="panel__tag">暗色</span>
+        <div class="status"><i class="fa-solid fa-circle"></i>iPhone 在线 😊</div>
+        <div class="row">
+          <span class="chip chip--b" style="--sc:#f70808"><i class="fa-solid fa-circle-check"></i>CSS</span>
+          <span class="chip chip--b" style="--sc:#63e6be"><i class="fa-solid fa-circle-check"></i>Java</span>
+          <span class="chip chip--b" style="--sc:#74C0FC"><i class="fa-solid fa-circle-check"></i>JS</span>
+          <span class="chip chip--b" style="--sc:#ea875e"><i class="fa-solid fa-circle-check"></i>Android</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- C -->
+  <div class="opt">
+    <div class="opt__meta">
+      <span class="opt__key">C</span>
+      <span class="opt__name">霓虹厚片</span>
+      <span class="opt__desc">玻璃底 + 技能色描边 + 同色外发光，和音乐球、头像的光环是同一套“发光”语言。暗色下最出彩，亮色下偏轻盈。</span>
+    </div>
+    <div class="opt__panels">
+      <div class="panel panel--light"><span class="panel__tag">亮色</span>
+        <div class="status"><i class="fa-solid fa-circle"></i>iPhone 在线 😊</div>
+        <div class="row">
+          <span class="chip chip--c" style="--sc:#f70808"><i class="fa-solid fa-circle-check"></i>CSS</span>
+          <span class="chip chip--c" style="--sc:#63e6be"><i class="fa-solid fa-circle-check"></i>Java</span>
+          <span class="chip chip--c" style="--sc:#74C0FC"><i class="fa-solid fa-circle-check"></i>JS</span>
+          <span class="chip chip--c" style="--sc:#ea875e"><i class="fa-solid fa-circle-check"></i>Android</span>
+        </div>
+      </div>
+      <div class="panel panel--dark"><span class="panel__tag">暗色</span>
+        <div class="status"><i class="fa-solid fa-circle"></i>iPhone 在线 😊</div>
+        <div class="row">
+          <span class="chip chip--c" style="--sc:#f70808"><i class="fa-solid fa-circle-check"></i>CSS</span>
+          <span class="chip chip--c" style="--sc:#63e6be"><i class="fa-solid fa-circle-check"></i>Java</span>
+          <span class="chip chip--c" style="--sc:#74C0FC"><i class="fa-solid fa-circle-check"></i>JS</span>
+          <span class="chip chip--c" style="--sc:#ea875e"><i class="fa-solid fa-circle-check"></i>Android</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- D -->
+  <div class="opt">
+    <div class="opt__meta">
+      <span class="opt__key">D</span>
+      <span class="opt__name">新拟物</span>
+      <span class="opt__desc">不要边框，靠左上亮影 + 右下暗影从背景里“挤”出来，按压时凹进去。体积感很纯粹，但对比度低，文字清晰度最弱。</span>
+    </div>
+    <div class="opt__panels">
+      <div class="panel panel--light" style="background:#eef1f7"><span class="panel__tag">亮色</span>
+        <div class="status"><i class="fa-solid fa-circle"></i>iPhone 在线 😊</div>
+        <div class="row">
+          <span class="chip chip--d" style="--sc:#f70808"><i class="fa-solid fa-circle-check"></i>CSS</span>
+          <span class="chip chip--d" style="--sc:#63e6be"><i class="fa-solid fa-circle-check"></i>Java</span>
+          <span class="chip chip--d" style="--sc:#74C0FC"><i class="fa-solid fa-circle-check"></i>JS</span>
+          <span class="chip chip--d" style="--sc:#ea875e"><i class="fa-solid fa-circle-check"></i>Android</span>
+        </div>
+      </div>
+      <div class="panel panel--dark" style="background:#243044"><span class="panel__tag">暗色</span>
+        <div class="status"><i class="fa-solid fa-circle"></i>iPhone 在线 😊</div>
+        <div class="row">
+          <span class="chip chip--d" style="--sc:#f70808"><i class="fa-solid fa-circle-check"></i>CSS</span>
+          <span class="chip chip--d" style="--sc:#63e6be"><i class="fa-solid fa-circle-check"></i>Java</span>
+          <span class="chip chip--d" style="--sc:#74C0FC"><i class="fa-solid fa-circle-check"></i>JS</span>
+          <span class="chip chip--d" style="--sc:#ea875e"><i class="fa-solid fa-circle-check"></i>Android</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- E -->
+  <div class="opt">
+    <div class="opt__meta">
+      <span class="opt__key">E</span>
+      <span class="opt__name">渐变徽章</span>
+      <span class="opt__desc">整颗用技能色做亮→深渐变填充，白字 + 顶部高光 + 彩色投影，像一枚珐琅徽章。最抢眼，但四个色块会明显改变首屏的安静气质。</span>
+    </div>
+    <div class="opt__panels">
+      <div class="panel panel--light"><span class="panel__tag">亮色</span>
+        <div class="status"><i class="fa-solid fa-circle"></i>iPhone 在线 😊</div>
+        <div class="row">
+          <span class="chip chip--e" style="--sc:#f70808"><i class="fa-solid fa-circle-check"></i>CSS</span>
+          <span class="chip chip--e" style="--sc:#63e6be"><i class="fa-solid fa-circle-check"></i>Java</span>
+          <span class="chip chip--e" style="--sc:#74C0FC"><i class="fa-solid fa-circle-check"></i>JS</span>
+          <span class="chip chip--e" style="--sc:#ea875e"><i class="fa-solid fa-circle-check"></i>Android</span>
+        </div>
+      </div>
+      <div class="panel panel--dark"><span class="panel__tag">暗色</span>
+        <div class="status"><i class="fa-solid fa-circle"></i>iPhone 在线 😊</div>
+        <div class="row">
+          <span class="chip chip--e" style="--sc:#f70808"><i class="fa-solid fa-circle-check"></i>CSS</span>
+          <span class="chip chip--e" style="--sc:#63e6be"><i class="fa-solid fa-circle-check"></i>Java</span>
+          <span class="chip chip--e" style="--sc:#74C0FC"><i class="fa-solid fa-circle-check"></i>JS</span>
+          <span class="chip chip--e" style="--sc:#ea875e"><i class="fa-solid fa-circle-check"></i>Android</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  document.querySelectorAll('.chip:not(.chip--now)').forEach(function (c) {
+    c.addEventListener('click', function () { c.classList.toggle('pressed'); });
+  });
+</script>
+</body>
+</html>

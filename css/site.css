@@ -482,21 +482,49 @@ body.nav-open .nav-backdrop {
 .hero .state {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   margin-top: 0;
   text-align: left;
   font-size: 12px;
-  color: var(--ui-muted);
+  font-weight: 600;
+  color: var(--ui-text);
+  /* 锁死行高：打字/删空/emoji 都不改变行盒高度，
+     否则简介卡高度随文字 oscillate，下面所有卡片跟着抽动 */
+  height: 20px;
+  line-height: 20px;
+}
+
+.hero .state #siteStatus {
+  white-space: nowrap; /* 打字中途不折行，折行也会撑高卡片 */
 }
 
 /* 在线状态的小圆点：原来用 <i class="fa-circle fa-2xs">，实际只渲染出 1px 高 */
 .state__dot {
   flex: 0 0 auto;
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: #1de189;
-  box-shadow: 0 0 0 3px rgba(29, 225, 137, .16);
+  box-shadow: 0 0 0 2px rgba(29, 225, 137, .2);
+}
+
+/* 打字机光标（E 方案）：绿色小竖条，闪烁由 JS 引擎配合 */
+.state__caret {
+  flex: 0 0 auto;
+  width: 1.5px;
+  height: 12px;
+  margin-left: -4px; /* 贴着文字，不跟 flex gap 走 */
+  background: #1de189;
+  animation: state-caret-blink 1s steps(1) infinite;
+}
+
+@keyframes state-caret-blink {
+  50% { opacity: 0; }
+}
+
+/* 静态兜底（reduced-motion / 只有一条短语）时不显示光标 */
+.state.is-static .state__caret {
+  display: none;
 }
 
 .qr-btn {
@@ -518,19 +546,47 @@ body.nav-open .nav-backdrop {
 .skills-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px; /* 新拟物阴影要伸出 6~9px，间距留够才不会互相打架 */
+  margin-top: 12px; /* 和上面的状态行拉开：标签上影会顶到文字，挨太近显挤 */
   margin-bottom: 0;
 }
 
+/* 技能标签：新拟物 —— 靠左上亮影 + 右下暗影从卡面"挤"出来，按下凹进去。
+   表面色必须贴近简介卡的有效底色（亮 #eef1f7 / 暗 #243044），否则体积感不成立。
+   无边框；文字加粗到 600 弥补新拟物天生的低对比。 */
 .neckbtn {
+  --nb-bg: #eef1f7;
+  --nb-sh-dark: rgba(163, 177, 198, .55);
+  --nb-sh-light: rgba(255, 255, 255, .95);
   font-size: 12px;
-  line-height: 23px;
-  height: 25px;
+  font-weight: 600;
+  line-height: 26px;
+  height: 26px;
   margin: 0;
-  padding: 0 8px;
+  padding: 0 10px;
   color: var(--ui-text);
-  border-color: var(--ui-line);
+  background: var(--nb-bg);
+  border: 0;
+  border-radius: 9px;
+  box-shadow: 3px 3px 6px var(--nb-sh-dark), -3px -3px 6px var(--nb-sh-light);
   white-space: nowrap;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+
+body.dark-mode .neckbtn {
+  --nb-bg: #243044;
+  --nb-sh-dark: rgba(8, 12, 22, .6);
+  --nb-sh-light: rgba(72, 90, 124, .3);
+}
+
+.neckbtn:hover {
+  transform: translateY(-1px);
+  box-shadow: 4px 5px 10px var(--nb-sh-dark), -3px -3px 6px var(--nb-sh-light);
+}
+
+.neckbtn:active {
+  transform: translateY(0);
+  box-shadow: inset 2px 2px 5px var(--nb-sh-dark), inset -2px -2px 5px var(--nb-sh-light);
 }
 
 /* ---------- 7. 工具行：正在播放 + 快捷入口 + 工具 ---------- */
@@ -2715,6 +2771,10 @@ body.dark-mode .mo-ball {
   .mo-orb.is-playing .mo-ball,
   .mo-orb.is-playing .mo-bars i,
   .hero-bar .mo-hook__bars i {
+    animation: none;
+  }
+
+  .state__caret {
     animation: none;
   }
 }

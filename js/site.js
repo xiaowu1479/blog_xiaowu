@@ -218,13 +218,54 @@ const SITE = {
   }
 
   /* ---------------- 名片 ---------------- */
+
+  /* 状态打字机（E 方案）：第一条永远是后台状态，第二条取"关于本站"第一句签名。
+     局部换页会重跑 renderIdentity，先停旧循环再起新的，定时器不叠加。 */
+  let statusTyperTimer = null;
+  function initStatusTyper(el) {
+    if (statusTyperTimer) { clearTimeout(statusTyperTimer); statusTyperTimer = null; }
+    if (!el) return;
+    const state = el.closest('.state');
+    const first = SITE.status + ' 😊';
+    const aboutLines = Array.isArray(SITE.about && SITE.about.lines) ? SITE.about.lines : [];
+    const sign = aboutLines[0] && aboutLines[0].text ? String(aboutLines[0].text) : '相信未来皆有可能 ✨';
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // 动态文字对读屏隐藏，容器给一个不变的完整标签，避免每秒播报
+    el.setAttribute('aria-hidden', 'true');
+    if (state) {
+      state.setAttribute('role', 'status');
+      state.setAttribute('aria-label', first);
+    }
+
+    if (reduced || sign === first) {
+      el.textContent = first;
+      if (state) state.classList.add('is-static');
+      return;
+    }
+    if (state) state.classList.remove('is-static');
+
+    // 按码点切分，emoji（代理对）不会被打成两半
+    const phrases = [Array.from(first), Array.from(sign)];
+    let pi = 0, ci = 0, del = false;
+    el.textContent = '';
+    (function step() {
+      const chars = phrases[pi];
+      ci += del ? -1 : 1;
+      el.textContent = chars.slice(0, ci).join('');
+      let wait = del ? 35 : 95;
+      if (!del && ci === chars.length) { del = true; wait = 2200; }
+      else if (del && ci === 0) { del = false; pi = (pi + 1) % phrases.length; wait = 500; }
+      statusTyperTimer = setTimeout(step, wait);
+    })();
+  }
+
   function renderIdentity() {
     const nameEl = $('#siteName');
     if (nameEl) nameEl.textContent = SITE.name;
     const signEl = $('#siteSign');
     if (signEl) signEl.textContent = SITE.sign;
-    const statusEl = $('#siteStatus');
-    if (statusEl) statusEl.textContent = ' ' + SITE.status + ' 😊';
+    initStatusTyper($('#siteStatus'));
     const yearEl = $('#footerYear');
     if (yearEl) yearEl.textContent = SITE.footer.year;
     const yearTextEl = $('#footerYearText');
