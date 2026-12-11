@@ -389,23 +389,31 @@ body[data-page="blog"] .content {
   max-width: 1180px;
 }
 
-/* ---------- 列表页：两栏网格 ---------- */
+/* ---------- 列表页：杂志大图横排（E 方案） ----------
+ * 每篇一条整行横幅：左图右文，下一条左右互换；
+ * 封面取正文第一张图，无图按分类渐变兜底。 */
 body[data-page="blog"] .blog-list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
   margin-top: 4px;
 }
 
-/* 网格里每一项都变成一张小卡，边框代替原来的底部分隔线 */
 body[data-page="blog"] .blog-item {
   display: flex;
-  flex-direction: column;
-  padding: 13px 15px 14px;
+  flex-direction: row;
+  align-items: stretch;
+  padding: 0;
+  overflow: hidden;
   border: 1px solid var(--ui-line);
-  border-radius: var(--ui-radius-sm);
+  border-radius: 12px;
   background: var(--ui-card-2);
-  transition: border-color .2s ease, background .2s ease, transform .2s ease;
+  transition: border-color .2s ease, background .2s ease, transform .2s ease, box-shadow .2s ease;
+}
+
+/* 偶数条左右互换，形成杂志节奏 */
+body[data-page="blog"] .blog-item--rev {
+  flex-direction: row-reverse;
 }
 
 body[data-page="blog"] .blog-item:last-child {
@@ -413,18 +421,104 @@ body[data-page="blog"] .blog-item:last-child {
 }
 
 body[data-page="blog"] .blog-item:hover {
-  padding-left: 15px;
+  padding-left: 0;
   border-color: var(--ui-accent);
   background: var(--ui-hover);
-  transform: translateY(-1px);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(20, 30, 55, .1);
 }
 
-/* 只有 1 篇时不要孤零零占半行 */
-body[data-page="blog"] .blog-list:has(> .blog-item:only-child) {
-  grid-template-columns: minmax(0, 1fr);
+body.dark-mode[data-page="blog"] .blog-item:hover {
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .38);
 }
 
-/* 空状态 / 加载失败时退回单栏，别被拆成左右两块 */
+/* 封面区：42% 宽、16:10 裁切，悬停轻微放大 */
+body[data-page="blog"] .blog-item__media {
+  flex: 0 0 42%;
+  position: relative;
+  min-height: 168px;
+  overflow: hidden;
+  background: var(--ui-card);
+}
+
+body[data-page="blog"] .blog-item__media img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .45s ease;
+}
+
+body[data-page="blog"] .blog-item:hover .blog-item__media img {
+  transform: scale(1.06);
+}
+
+/* 无图兜底：分类渐变 + 首字 + 斜纹肌理 */
+body[data-page="blog"] .blog-item__fb {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 46px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, .92);
+}
+
+body[data-page="blog"] .blog-item__fb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(-45deg, rgba(255, 255, 255, .07) 0 6px, transparent 6px 14px);
+}
+
+body[data-page="blog"] .blog-item__fb span {
+  position: relative;
+  z-index: 1;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, .2);
+}
+
+body[data-page="blog"] .fb-essay { background: linear-gradient(135deg, #a78bfa, #749efc); }
+body[data-page="blog"] .fb-fe { background: linear-gradient(135deg, #749efc, #5eead4); }
+body[data-page="blog"] .fb-tinker { background: linear-gradient(135deg, #fbbf24, #fb7185); }
+body[data-page="blog"] .fb-default { background: linear-gradient(135deg, var(--ui-accent), var(--ui-accent-2)); }
+
+/* 文字区 */
+body[data-page="blog"] .blog-item__body {
+  flex: 1;
+  min-width: 0;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  justify-content: center;
+}
+
+body[data-page="blog"] .blog-item__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+body[data-page="blog"] .blog-item__excerpt {
+  -webkit-line-clamp: 3;
+}
+
+body[data-page="blog"] .blog-item__more {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ui-accent);
+  transition: letter-spacing .2s ease;
+}
+
+body[data-page="blog"] .blog-item:hover .blog-item__more {
+  letter-spacing: .5px;
+  text-decoration: underline;
+}
+
+/* 空状态 / 加载失败时退回块级，别被 flex 拆形 */
 body[data-page="blog"] .blog-list:not(:has(> .blog-item)) {
   display: block;
 }
@@ -475,14 +569,32 @@ body[data-page="post"] .article-body > p:has(> img:only-child) > img {
   }
 }
 
-/* 中等屏幕：列表回到单栏，但宽度仍然保留 */
+/* 中等屏幕：宽度放开，横排保留 */
 @media (max-width: 1023px) {
   body[data-page="blog"] .content {
     max-width: 100%;
   }
+}
 
-  body[data-page="blog"] .blog-list {
-    grid-template-columns: minmax(0, 1fr);
+/* 窄屏：图上文下堆叠，封面改 16:9 */
+@media (max-width: 767px) {
+  body[data-page="blog"] .blog-item,
+  body[data-page="blog"] .blog-item--rev {
+    flex-direction: column;
+  }
+
+  body[data-page="blog"] .blog-item__media {
+    flex: none;
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+  }
+
+  body[data-page="blog"] .blog-item__body {
+    padding: 13px 15px 14px;
+  }
+
+  body[data-page="blog"] .blog-item__fb {
+    font-size: 38px;
   }
 }
 

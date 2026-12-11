@@ -202,10 +202,27 @@ function post_plain(string $text, int $limit = 120): string
     return (function_exists('mb_substr') ? mb_substr($text, 0, $limit) : substr($text, 0, $limit)) . '…';
 }
 
+/** 取正文第一张图当列表封面：Markdown 图片语法和 HTML <img> 都认 */
+function post_cover(string $content): ?string
+{
+    if (preg_match('/!\[[^\]]*\]\(\s*<?([^\s)>]+)>?[^)]*\)/u', $content, $m)) return $m[1];
+    if (preg_match('/<img[^>]+src\s*=\s*["\']([^"\']+)["\']/i', $content, $m)) return $m[1];
+    return null;
+}
+
+/** 清掉摘要里的 Markdown 残留：图片语法整段去掉，链接语法只留文字 */
+function excerpt_clean(string $s): string
+{
+    $s = (string)preg_replace('/!\[[^\]]*\]\([^)]*\)/u', '', $s);
+    $s = (string)preg_replace('/\[([^\]]*)\]\([^)]*\)/u', '$1', $s);
+    $s = (string)preg_replace('/<img[^>]*>/i', '', $s);
+    return trim((string)preg_replace('/\s+/u', ' ', strip_tags($s)));
+}
+
 function post_payload(array $row, bool $withContent = false): array
 {
-    $excerpt = trim((string)$row['excerpt']);
-    if ($excerpt === '') $excerpt = post_plain((string)$row['content'], 100);
+    $excerpt = excerpt_clean(trim((string)$row['excerpt']));
+    if ($excerpt === '') $excerpt = post_plain(excerpt_clean((string)$row['content']), 100);
 
     $cat = null;
     $cid = (int)($row['cat_id'] ?? 0);
@@ -221,6 +238,7 @@ function post_payload(array $row, bool $withContent = false): array
         'date'    => (string)$row['date'],
         'title'   => (string)$row['title'],
         'excerpt' => $excerpt,
+        'cover'   => post_cover((string)$row['content']),
         'href'    => $row['href'] !== '' ? (string)$row['href'] : null,
         'cat'     => $cat,
     ];

@@ -151,6 +151,18 @@
       pager.appendChild(mk('下一页', data.page + 1, { disabled: data.page >= data.pages }));
     }
 
+    /* 无图兜底：分类渐变 + 分类名首字（分类 id 对应色板，新分类走默认渐变） */
+    function fbClass(cat) {
+      const map = { 1: 'fb-essay', 2: 'fb-fe', 3: 'fb-tinker' };
+      return (cat && map[cat.id]) || 'fb-default';
+    }
+    function fallbackMedia(p) {
+      const glyph = p.cat && p.cat.name ? Array.from(p.cat.name)[0] : '文';
+      return el('div', { class: 'blog-item__fb ' + fbClass(p.cat) }, [
+        el('span', { text: glyph })
+      ]);
+    }
+
     function render(data) {
       list.innerHTML = '';
       renderCats(data);
@@ -171,9 +183,9 @@
         return;
       }
 
-      data.items.forEach((p) => {
+      data.items.forEach((p, i) => {
         const href = p.href || ('post.html?id=' + p.id);
-        const attrs = { class: 'blog-item', href: href };
+        const attrs = { class: 'blog-item' + (i % 2 === 1 ? ' blog-item--rev' : ''), href: href };
         if (p.href) { attrs.target = '_blank'; attrs.rel = 'noopener'; }
 
         const meta = el('span', { class: 'blog-item__meta' }, [
@@ -181,10 +193,24 @@
         ]);
         if (p.cat) meta.appendChild(el('span', { class: 'blog-item__cat', text: p.cat.name }));
 
+        // 封面：正文第一张图；加载失败或无图时退回分类渐变兜底
+        const media = el('div', { class: 'blog-item__media' });
+        if (p.cover) {
+          const img = el('img', { src: p.cover, alt: p.title, loading: 'lazy' });
+          img.addEventListener('error', () => media.replaceChildren(fallbackMedia(p)), { once: true });
+          media.appendChild(img);
+        } else {
+          media.appendChild(fallbackMedia(p));
+        }
+
         list.appendChild(el('a', attrs, [
-          meta,
-          el('h3', { class: 'blog-item__title', text: p.title }),
-          el('p', { class: 'blog-item__excerpt', text: p.excerpt || '' })
+          media,
+          el('div', { class: 'blog-item__body' }, [
+            meta,
+            el('h3', { class: 'blog-item__title', text: p.title }),
+            el('p', { class: 'blog-item__excerpt', text: p.excerpt || '' }),
+            el('span', { class: 'blog-item__more', text: '阅读全文 →' })
+          ])
         ]));
       });
 
